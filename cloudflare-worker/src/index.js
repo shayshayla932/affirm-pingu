@@ -6,8 +6,8 @@ function json(data, status = 200, origin = "*") {
     headers: {
       "content-type": "application/json; charset=utf-8",
       "access-control-allow-origin": origin,
-      "access-control-allow-headers": "authorization, content-type, x-admin-secret",
-      "access-control-allow-methods": "GET, POST, OPTIONS",
+      "access-control-allow-headers": "authorization, content-type, x-admin-secret, x-tz-offset",
+      "access-control-allow-methods": "GET, POST, PUT, DELETE, OPTIONS",
       vary: "Origin",
     },
   });
@@ -135,19 +135,85 @@ function htmlMeta(html, keys) {
   return "";
 }
 
-function userPayload(user) {
-  const active = user.plan_expires_at && Date.parse(user.plan_expires_at) > Date.now();
+const USER_COLUMNS = "id, email, phone, credits, plan_expires_at, google_sub, display_name, tier, tier_expires_at";
+
+function effectiveTier(user) {
+  const t = String(user?.tier || "free");
+  if ((t === "plus" || t === "pro") && (!user.tier_expires_at || Date.parse(user.tier_expires_at) > Date.now())) return t;
+  // legacy redeem-code plans count as Plus while they last
+  if (user?.plan_expires_at && Date.parse(user.plan_expires_at) > Date.now() && Number(user.credits) > 0) return "plus";
+  return "free";
+}
+
+function freeDailyLimit(env) {
+  return Math.max(1, Number(env.FREE_DAILY_CHATS) || 20);
+}
+
+function paidDailyCap(env) {
+  return Math.max(50, Number(env.PAID_DAILY_CAP) || 300); // fair-use guard, not shown as a limit
+}
+
+// user's local day from the x-tz-offset header (minutes east of UTC, like -Date#getTimezoneOffset())
+function localDay(request) {
+  let offset = Number(request.headers.get("x-tz-offset"));
+  if (!Number.isFinite(offset)) offset = 480;
+  offset = Math.max(-720, Math.min(840, Math.round(offset)));
+  return new Date(Date.now() + offset * 60000).toISOString().slice(0, 10);
+}
+
+async function usedToday(env, userId, day) {
+  const row = await env.DB.prepare("SELECT chats FROM usage_daily WHERE user_id = ? AND day = ?").bind(userId, day).first();
+  return Number(row?.chats) || 0;
+}
+
+function userPayload(user, env, used = 0) {
+  const tier = effectiveTier(user);
+  const limit = tier === "free" ? freeDailyLimit(env) : null;
+  const remaining = limit == null ? null : Math.max(0, limit - used);
   return {
+    id: user.id,
     email: user.email || null,
     phone: user.phone || null,
     phoneMasked: maskPhone(user.phone),
     hasEmail: Boolean(user.email),
     hasPhone: Boolean(user.phone),
+    hasGoogle: Boolean(user.google_sub),
+    displayName: user.display_name || null,
+    tier,
+    tierExpiresAt: tier === "free" ? null : user.tier_expires_at || user.plan_expires_at || null,
+    dailyLimit: limit,
+    usedToday: used,
+    remainingToday: remaining,
+    canChat: limit == null ? true : remaining > 0,
+    // legacy fields kept so older app builds keep working
     creditsRemaining: user.credits,
     planExpiresAt: user.plan_expires_at,
-    canChat: Boolean(active && user.credits > 0),
   };
 }
+
+async function payloadFor(env, request, userId) {
+  const user = await env.DB.prepare(`SELECT ${USER_COLUMNS} FROM users WHERE id = ?`).bind(userId).first();
+  if (!user) return null;
+  return userPayload(user, env, await usedToday(env, user.id, localDay(request)));
+}
+
+async function verifyGoogleIdToken(idToken, env) {
+  const res = await fetch(`https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(idToken)}`);
+  if (!res.ok) return null;
+  const info = await res.json().catch(() => null);
+  if (!info || !info.sub) return null;
+  const audiences = String(env.GOOGLE_CLIENT_IDS || "").split(",").map((v) => v.trim()).filter(Boolean);
+  if (!audiences.length || !audiences.includes(info.aud)) return null;
+  if (!["accounts.google.com", "https://accounts.google.com"].includes(info.iss)) return null;
+  if (Number(info.exp) * 1000 < Date.now()) return null;
+  return {
+    sub: String(info.sub),
+    email: info.email && String(info.email_verified) === "true" ? String(info.email).toLowerCase() : "",
+    name: info.name ? String(info.name).slice(0, 40) : "",
+  };
+}
+
+const MAX_SYNC_BYTES = 1500000;
 
 async function bodyOf(request) {
   try { return await request.json(); } catch { return {}; }
@@ -156,14 +222,14 @@ async function bodyOf(request) {
 async function currentUser(request, env) {
   const match = (request.headers.get("authorization") || "").match(/^Bearer\s+(.+)$/i);
   const payload = match ? await verifyToken(match[1], env.JWT_SECRET) : null;
-  return payload ? env.DB.prepare("SELECT id, email, phone, credits, plan_expires_at FROM users WHERE id = ?").bind(payload.sub).first() : null;
+  return payload ? env.DB.prepare(`SELECT ${USER_COLUMNS} FROM users WHERE id = ?`).bind(payload.sub).first() : null;
 }
 
 async function handle(request, env) {
   const url = new URL(request.url);
   const origin = allowedOrigin(request, env);
-  if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: { "access-control-allow-origin": origin, "access-control-allow-headers": "authorization, content-type, x-admin-secret", "access-control-allow-methods": "GET, POST, OPTIONS" } });
-  if (request.method === "GET" && url.pathname === "/health") return json({ ok: true, service: "dreamey-api" }, 200, origin);
+  if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: { "access-control-allow-origin": origin, "access-control-allow-headers": "authorization, content-type, x-admin-secret, x-tz-offset", "access-control-allow-methods": "GET, POST, PUT, DELETE, OPTIONS" } });
+  if (request.method === "GET" && url.pathname === "/health") return json({ ok: true, service: "puff-api" }, 200, origin);
 
   if (request.method === "POST" && url.pathname === "/v1/link-preview") {
     const target = safePreviewUrl((await bodyOf(request)).url);
@@ -211,8 +277,8 @@ async function handle(request, env) {
     const passwordHash = await hashPassword(password);
     try {
       const result = await env.DB.prepare("INSERT INTO users (email, phone, password_hash) VALUES (?, ?, ?)").bind(email || null, phone || null, passwordHash).run();
-      const user = await env.DB.prepare("SELECT id, email, phone, credits, plan_expires_at FROM users WHERE id = ?").bind(result.meta.last_row_id).first();
-      return json({ token: await signToken(user.id, env.JWT_SECRET), user: userPayload(user) }, 200, origin);
+      const userId = result.meta.last_row_id;
+      return json({ token: await signToken(userId, env.JWT_SECRET), user: await payloadFor(env, request, userId) }, 200, origin);
     } catch (error) {
       return json({ error: String(error).includes("UNIQUE") ? (email ? "email_taken" : "phone_taken") : "register_failed" }, 400, origin);
     }
@@ -224,12 +290,85 @@ async function handle(request, env) {
       ? await env.DB.prepare("SELECT * FROM users WHERE email = ?").bind(email).first()
       : phone ? await env.DB.prepare("SELECT * FROM users WHERE phone = ?").bind(phone).first() : null;
     if (!user || !(await verifyPassword(password, user.password_hash))) return json({ error: "invalid_credentials" }, 401, origin);
-    return json({ token: await signToken(user.id, env.JWT_SECRET), user: userPayload(user) }, 200, origin);
+    return json({ token: await signToken(user.id, env.JWT_SECRET), user: await payloadFor(env, request, user.id) }, 200, origin);
+  }
+
+  if (request.method === "POST" && url.pathname === "/v1/auth/google") {
+    const body = await bodyOf(request);
+    const google = await verifyGoogleIdToken(String(body.idToken || ""), env);
+    if (!google) return json({ error: "google_token_invalid" }, 401, origin);
+    let row = await env.DB.prepare("SELECT id FROM users WHERE google_sub = ?").bind(google.sub).first();
+    if (!row && google.email) {
+      // link to an existing email/password account with the same verified email
+      row = await env.DB.prepare("SELECT id FROM users WHERE email = ?").bind(google.email).first();
+      if (row) await env.DB.prepare("UPDATE users SET google_sub = ?, display_name = COALESCE(display_name, ?) WHERE id = ?").bind(google.sub, google.name || null, row.id).run();
+    }
+    if (!row) {
+      if (!google.email) return json({ error: "google_email_required" }, 400, origin);
+      const result = await env.DB.prepare("INSERT INTO users (email, password_hash, google_sub, display_name) VALUES (?, '', ?, ?)").bind(google.email, google.sub, google.name || null).run();
+      row = { id: result.meta.last_row_id };
+    }
+    return json({ token: await signToken(row.id, env.JWT_SECRET), user: await payloadFor(env, request, row.id) }, 200, origin);
+  }
+
+  if (request.method === "POST" && url.pathname === "/v1/webhooks/revenuecat") {
+    // RevenueCat → Project settings → Integrations → Webhooks; set the Authorization header to REVENUECAT_WEBHOOK_SECRET
+    if (!env.REVENUECAT_WEBHOOK_SECRET || request.headers.get("authorization") !== env.REVENUECAT_WEBHOOK_SECRET) return json({ error: "forbidden" }, 403, origin);
+    const event = (await bodyOf(request)).event || {};
+    const userId = Number(String(event.app_user_id || "").replace(/^puff_/, ""));
+    if (!userId) return json({ ok: true, ignored: "no_user" }, 200, origin);
+    const ents = Array.isArray(event.entitlement_ids) ? event.entitlement_ids : event.entitlement_id ? [event.entitlement_id] : [];
+    const tier = ents.includes("pro") ? "pro" : ents.includes("plus") ? "plus" : null;
+    const expires = event.expiration_at_ms ? new Date(Number(event.expiration_at_ms)).toISOString() : null;
+    const type = String(event.type || "");
+    if (["INITIAL_PURCHASE", "RENEWAL", "PRODUCT_CHANGE", "UNCANCELLATION", "NON_RENEWING_PURCHASE", "SUBSCRIPTION_EXTENDED", "TEMPORARY_ENTITLEMENT_GRANT"].includes(type) && tier) {
+      await env.DB.prepare("UPDATE users SET tier = ?, tier_expires_at = ?, tier_source = 'revenuecat' WHERE id = ?").bind(tier, expires, userId).run();
+    } else if (type === "EXPIRATION") {
+      await env.DB.prepare("UPDATE users SET tier = 'free', tier_expires_at = NULL WHERE id = ? AND tier_source = 'revenuecat'").bind(userId).run();
+    }
+    return json({ ok: true }, 200, origin);
   }
 
   const user = await currentUser(request, env);
-  if (["/v1/me", "/v1/auth/bind", "/v1/auth/password", "/v1/redeem", "/v1/chat"].includes(url.pathname) && !user) return json({ error: "unauthorized" }, 401, origin);
-  if (request.method === "GET" && url.pathname === "/v1/me") return json(userPayload(user), 200, origin);
+  if (["/v1/me", "/v1/auth/bind", "/v1/auth/password", "/v1/redeem", "/v1/chat", "/v1/sync", "/v1/account/delete", "/v1/profile"].includes(url.pathname) && !user) return json({ error: "unauthorized" }, 401, origin);
+  if (request.method === "GET" && url.pathname === "/v1/me") return json(await payloadFor(env, request, user.id), 200, origin);
+
+  if (request.method === "POST" && url.pathname === "/v1/profile") {
+    const name = String((await bodyOf(request)).displayName || "").trim().slice(0, 40);
+    await env.DB.prepare("UPDATE users SET display_name = ? WHERE id = ?").bind(name || null, user.id).run();
+    return json({ ok: true, user: await payloadFor(env, request, user.id) }, 200, origin);
+  }
+
+  if (url.pathname === "/v1/sync" && request.method === "GET") {
+    const row = await env.DB.prepare("SELECT data, updated_at FROM user_data WHERE user_id = ?").bind(user.id).first();
+    let data = null;
+    try { data = row ? JSON.parse(row.data) : null; } catch { data = null; }
+    return json({ data, updatedAt: row ? Number(row.updated_at) : 0 }, 200, origin);
+  }
+
+  if (url.pathname === "/v1/sync" && (request.method === "PUT" || request.method === "POST")) {
+    const body = await bodyOf(request);
+    if (!body || typeof body.data !== "object" || body.data === null) return json({ error: "data_required" }, 400, origin);
+    const row = await env.DB.prepare("SELECT updated_at FROM user_data WHERE user_id = ?").bind(user.id).first();
+    const serverAt = row ? Number(row.updated_at) : 0;
+    // client must have merged the latest server copy first
+    if (serverAt && Number(body.baseUpdatedAt || 0) < serverAt) return json({ error: "stale", updatedAt: serverAt }, 409, origin);
+    const text = JSON.stringify(body.data);
+    if (text.length > MAX_SYNC_BYTES) return json({ error: "too_large", bytes: text.length }, 413, origin);
+    const now = Math.max(Date.now(), serverAt + 1);
+    await env.DB.prepare("INSERT INTO user_data (user_id, data, updated_at, bytes) VALUES (?, ?, ?, ?) ON CONFLICT(user_id) DO UPDATE SET data = excluded.data, updated_at = excluded.updated_at, bytes = excluded.bytes").bind(user.id, text, now, text.length).run();
+    return json({ ok: true, updatedAt: now }, 200, origin);
+  }
+
+  if (request.method === "POST" && url.pathname === "/v1/account/delete") {
+    await env.DB.batch([
+      env.DB.prepare("DELETE FROM user_data WHERE user_id = ?").bind(user.id),
+      env.DB.prepare("DELETE FROM usage_daily WHERE user_id = ?").bind(user.id),
+      env.DB.prepare("DELETE FROM redeem_uses WHERE user_id = ?").bind(user.id),
+      env.DB.prepare("DELETE FROM users WHERE id = ?").bind(user.id),
+    ]);
+    return json({ ok: true }, 200, origin);
+  }
 
   if (request.method === "POST" && url.pathname === "/v1/auth/bind") {
     const { email, phone } = parseIdentity(await bodyOf(request));
@@ -239,13 +378,18 @@ async function handle(request, env) {
       : await env.DB.prepare("SELECT id FROM users WHERE phone = ? AND id != ?").bind(phone, user.id).first();
     if (clash) return json({ error: email ? "email_taken" : "phone_taken" }, 400, origin);
     await env.DB.prepare("UPDATE users SET email = ?, phone = ? WHERE id = ?").bind(email || user.email, phone || user.phone, user.id).run();
-    const updated = await env.DB.prepare("SELECT id, email, phone, credits, plan_expires_at FROM users WHERE id = ?").bind(user.id).first();
-    return json({ ok: true, user: userPayload(updated) }, 200, origin);
+    return json({ ok: true, user: await payloadFor(env, request, user.id) }, 200, origin);
   }
 
   if (request.method === "POST" && url.pathname === "/v1/auth/password") {
     const body = await bodyOf(request);
     const fullUser = await env.DB.prepare("SELECT * FROM users WHERE id = ?").bind(user.id).first();
+    if (!fullUser.password_hash && fullUser.google_sub) {
+      // Google-only account setting a first password
+      if (String(body.newPassword || "").length < 8) return json({ error: "invalid_password" }, 400, origin);
+      await env.DB.prepare("UPDATE users SET password_hash = ? WHERE id = ?").bind(await hashPassword(String(body.newPassword)), user.id).run();
+      return json({ ok: true }, 200, origin);
+    }
     if (!(await verifyPassword(String(body.currentPassword || ""), fullUser.password_hash))) return json({ error: "invalid_current_password" }, 401, origin);
     if (String(body.newPassword || "").length < 8) return json({ error: "invalid_password" }, 400, origin);
     await env.DB.prepare("UPDATE users SET password_hash = ? WHERE id = ?").bind(await hashPassword(String(body.newPassword)), user.id).run();
@@ -267,23 +411,71 @@ async function handle(request, env) {
       env.DB.prepare("UPDATE redeem_codes SET used_count = used_count + 1 WHERE code = ?").bind(row.code),
       env.DB.prepare("INSERT INTO redeem_uses (code, user_id) VALUES (?, ?)").bind(row.code, user.id),
     ]);
-    const updated = await env.DB.prepare("SELECT id, email, phone, credits, plan_expires_at FROM users WHERE id = ?").bind(user.id).first();
-    return json({ ok: true, user: userPayload(updated) }, 200, origin);
+    return json({ ok: true, user: await payloadFor(env, request, user.id) }, 200, origin);
   }
 
   if (request.method === "POST" && url.pathname === "/v1/chat") {
-    if (!userPayload(user).canChat) return json({ error: "no_entitlement", user: userPayload(user) }, 402, origin);
+    const day = localDay(request);
+    const used = await usedToday(env, user.id, day);
+    const tier = effectiveTier(user);
+    const cap = tier === "free" ? freeDailyLimit(env) : paidDailyCap(env);
     const body = await bodyOf(request);
+    // the first automatic daily review each day is free and doesn't count towards the limit
+    const autoKey = `${day}:auto`;
+    const freeAuto = body.kind === "auto_review" && (await usedToday(env, user.id, autoKey)) < 1;
+    if (!freeAuto && used >= cap) {
+      return json({ error: tier === "free" ? "daily_limit" : "fair_use", user: userPayload(user, env, used) }, 402, origin);
+    }
     const messages = Array.isArray(body.messages) ? body.messages.slice(-48).filter((m) => ["system", "user", "assistant"].includes(m?.role) && typeof m.content === "string").map((m) => ({ role: m.role, content: m.content.slice(0, 12000) })) : [];
     if (!messages.length) return json({ error: "messages_required" }, 400, origin);
-    const response = await fetch("https://api.openai.com/v1/chat/completions", { method: "POST", headers: { "content-type": "application/json", authorization: `Bearer ${env.OPENAI_API_KEY}` }, body: JSON.stringify({ model: String(body.model || env.OPENAI_DEFAULT_MODEL || "gpt-4o-mini"), temperature: 0.7, messages }) });
+    const model = String(env.OPENAI_DEFAULT_MODEL || "gpt-4o-mini");
+    const countUsage = () => env.DB.prepare("INSERT INTO usage_daily (user_id, day, chats) VALUES (?, ?, 1) ON CONFLICT(user_id, day) DO UPDATE SET chats = chats + 1").bind(user.id, freeAuto ? autoKey : day).run();
+    const usedAfter = freeAuto ? used : used + 1;
+
+    if (body.stream) {
+      const upstream = await fetch("https://api.openai.com/v1/chat/completions", { method: "POST", headers: { "content-type": "application/json", authorization: `Bearer ${env.OPENAI_API_KEY}` }, body: JSON.stringify({ model, temperature: 0.7, messages, stream: true }) });
+      if (!upstream.ok || !upstream.body) {
+        const data = await upstream.json().catch(() => null);
+        return json({ error: "openai_error", message: data?.error?.message || "openai_error" }, 502, origin);
+      }
+      await countUsage();
+      const after = userPayload(user, env, usedAfter);
+      // forward OpenAI's SSE, then append one event with the updated quota
+      const { readable, writable } = new TransformStream();
+      (async () => {
+        const writer = writable.getWriter();
+        const reader = upstream.body.getReader();
+        try {
+          for (;;) {
+            const { done, value } = await reader.read();
+            if (done) break;
+            await writer.write(value);
+          }
+          await writer.write(encoder.encode(`event: puff\ndata: ${JSON.stringify({ user: after })}\n\n`));
+        } catch (err) {
+          console.error(err);
+        } finally {
+          await writer.close().catch(() => {});
+        }
+      })();
+      return new Response(readable, {
+        status: 200,
+        headers: {
+          "content-type": "text/event-stream; charset=utf-8",
+          "cache-control": "no-cache",
+          "access-control-allow-origin": origin,
+          "access-control-allow-headers": "authorization, content-type, x-admin-secret, x-tz-offset",
+        },
+      });
+    }
+
+    const response = await fetch("https://api.openai.com/v1/chat/completions", { method: "POST", headers: { "content-type": "application/json", authorization: `Bearer ${env.OPENAI_API_KEY}` }, body: JSON.stringify({ model, temperature: 0.7, messages }) });
     const data = await response.json().catch(() => null);
     if (!response.ok) return json({ error: "openai_error", message: data?.error?.message || "openai_error" }, 502, origin);
     const content = data?.choices?.[0]?.message?.content?.trim();
     if (!content) return json({ error: "empty_model_response" }, 502, origin);
-    await env.DB.prepare("UPDATE users SET credits = credits - 1 WHERE id = ? AND credits > 0").bind(user.id).run();
-    const updated = await env.DB.prepare("SELECT id, email, phone, credits, plan_expires_at FROM users WHERE id = ?").bind(user.id).first();
-    return json({ content, usage: data.usage || null, user: userPayload(updated) }, 200, origin);
+    await countUsage();
+    return json({ content, usage: data.usage || null, user: userPayload(user, env, usedAfter) }, 200, origin);
   }
 
   if (request.method === "POST" && url.pathname === "/v1/admin/codes") {

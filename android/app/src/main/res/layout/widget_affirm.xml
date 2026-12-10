@@ -1,44 +1,67 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Puff home-screen widget: tap Puff to count, tap the text to open the app -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/widget_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:orientation="vertical"
-    android:gravity="center"
-    android:padding="10dp"
+    android:orientation="horizontal"
+    android:gravity="center_vertical"
+    android:padding="14dp"
     android:background="@drawable/widget_bg">
 
-    <TextView
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:text="今日"
-        android:textColor="#FFE14A"
-        android:textSize="12sp" />
-
-    <TextView
-        android:id="@+id/widget_count"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:text="0"
-        android:textColor="#FFFFFF"
-        android:textStyle="bold"
-        android:textSize="22sp"
-        android:paddingTop="2dp"
-        android:paddingBottom="4dp" />
-
     <ImageView
-        android:id="@+id/widget_pingu"
-        android:layout_width="72dp"
-        android:layout_height="72dp"
-        android:src="@drawable/widget_pingu"
-        android:contentDescription="@string/widget_pingu_desc"
+        android:id="@+id/widget_puff"
+        android:layout_width="76dp"
+        android:layout_height="76dp"
+        android:src="@drawable/widget_puff"
+        android:contentDescription="@string/widget_puff_desc"
         android:scaleType="fitCenter" />
 
-    <TextView
-        android:layout_width="wrap_content"
+    <LinearLayout
+        android:id="@+id/widget_text"
+        android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:text="点我 NOOT"
-        android:textColor="#FFFFFF"
-        android:textSize="11sp"
-        android:paddingTop="4dp" />
+        android:layout_weight="1"
+        android:layout_marginStart="12dp"
+        android:orientation="vertical">
+
+        <TextView
+            android:id="@+id/widget_label"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/widget_label"
+            android:textColor="@color/widget_accent"
+            android:textSize="11sp"
+            android:textStyle="bold"
+            android:letterSpacing="0.06" />
+
+        <TextView
+            android:id="@+id/widget_line"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:text="@string/widget_line_default"
+            android:textColor="@color/widget_ink"
+            android:textSize="15sp"
+            android:fontFamily="serif"
+            android:textStyle="bold"
+            android:maxLines="3"
+            android:ellipsize="end"
+            android:lineSpacingExtra="2dp" />
+
+        <TextView
+            android:id="@+id/widget_count"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:paddingStart="10dp"
+            android:paddingEnd="10dp"
+            android:paddingTop="4dp"
+            android:paddingBottom="4dp"
+            android:background="@drawable/widget_chip"
+            android:text="0"
+            android:textColor="@color/widget_ink_soft"
+            android:textSize="11.5sp"
+            android:textStyle="bold" />
+    </LinearLayout>
 </LinearLayout>

@@ -1,4 +1,4 @@
-const CACHE = "affirm-pingu-v106";
+const CACHE = "affirm-pingu-v106-puff2";
 const ASSETS = [
   "./",
   "./index.html",
@@ -17,6 +17,9 @@ const ASSETS = [
   "./assets/sky-home.png",
   "./v2.css",
   "./app.js",
+  "./puff-theme.css",
+  "./puff-redesign.js",
+  "./puff-cloud.js",
   "./manifest.webmanifest",
   "./coach/manifestation-coach.md",
   "./assets/pingu-sprite.png",

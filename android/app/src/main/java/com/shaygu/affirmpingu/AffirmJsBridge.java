@@ -26,6 +26,12 @@ public class AffirmJsBridge {
   }
 
   @JavascriptInterface
+  public void syncWidget(String line, int streak) {
+    AffirmStore.syncWidget(activity, line, streak);
+    AffirmWidgetProvider.updateAll(activity);
+  }
+
+  @JavascriptInterface
   public String getToday() {
     return AffirmStore.getTodayJson(activity, todayKey());
   }

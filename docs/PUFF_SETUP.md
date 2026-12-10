@@ -1,0 +1,78 @@
+# Puff 上线配置清单（登录 / 云同步 / 订阅）
+
+代码已经写好，下面这些需要你在各个后台完成（每一步只做一次）。
+
+## 1. 部署后端（Cloudflare Worker）
+
+```bash
+cd cloudflare-worker
+npm install
+npx wrangler d1 migrations apply dreamey-db --remote   # 新增 0002：Google 登录、云同步、每日额度、会员档位
+npx wrangler deploy
+```
+
+需要的密钥 / 变量：
+
+| 名称 | 在哪里设 | 说明 |
+|---|---|---|
+| `JWT_SECRET` | 已有 | 不用动 |
+| `OPENAI_API_KEY` | 已有 | 不用动 |
+| `GOOGLE_CLIENT_IDS` | `wrangler.jsonc` → vars | 第 2 步拿到的 Web 和 Android Client ID，逗号分隔 |
+| `FREE_DAILY_CHATS` | `wrangler.jsonc` → vars | 免费用户每天对话轮数，默认 20 |
+| `PAID_DAILY_CAP` | `wrangler.jsonc` → vars | 付费用户防滥用上限，默认 300（不展示给用户） |
+| `REVENUECAT_WEBHOOK_SECRET` | `npx wrangler secret put REVENUECAT_WEBHOOK_SECRET` | 随便生成一串长随机字符，第 4 步要填同一个值 |
+
+## 2. Google 登录
+
+1. Google Cloud Console → APIs & Services → Credentials → Create OAuth client ID：
+   - 类型 **Web application** → 得到 Web Client ID
+   - 类型 **Android** → 包名 `com.shaygu.affirmpingu`，SHA-1 填你**发布签名**的指纹（Play Console → 应用完整性 → 应用签名密钥证书；本地调试包再加一个 debug 指纹）
+2. 把 Web Client ID 填到 `puff-cloud.js` 顶部 `CLOUD_CONFIG.googleWebClientId`
+3. 两个 Client ID 都填到 `wrangler.jsonc` 的 `GOOGLE_CLIENT_IDS`
+4. 安装原生插件：
+   ```bash
+   npm install @capgo/capacitor-social-login
+   npx cap sync android
+   ```
+   （网页版不需要插件，会自动用 Google Identity Services。）
+
+## 3. Google Play 订阅商品
+
+Play Console → 获利 → 订阅，创建 6 个商品（ID 必须和 `puff-redesign.js` 里 `PUFF_CONFIG.products` 一致）：
+
+| 商品 ID | 档位 | 价格（美区 / 中文区） |
+|---|---|---|
+| `puff_plus_monthly` | Plus 月付 | $6.99 / ¥25 |
+| `puff_plus_quarterly` | Plus 季付 | $16.99 / ¥58 |
+| `puff_plus_yearly` | Plus 年付 | $34.99 / ¥128 |
+| `puff_pro_monthly` | Pro 月付 | $11.99 / ¥45 |
+| `puff_pro_quarterly` | Pro 季付 | $29.99 / ¥108 |
+| `puff_pro_yearly` | Pro 年付 | $59.99 / ¥228 |
+
+只给**两个年付商品**加 3 天免费试用（月付、季付不带试用，引导用户选年付）。其他地区可以用 Play Console 的自动换算，或按当地购买力单独设置。页面上显示的价格在 `PUFF_CONFIG.prices` 里改。
+
+## 4. RevenueCat
+
+1. 新建项目，连接 Google Play，导入上面 6 个商品
+2. 建两个 Entitlement：`plus`（挂全部 6 个商品）、`pro`（只挂 Pro 的 3 个商品）
+3. 建一个 Offering（current），把 6 个商品放进去
+4. Integrations → Webhooks：URL 填 `https://<你的 worker 域名>/v1/webhooks/revenuecat`，Authorization 填第 1 步的 `REVENUECAT_WEBHOOK_SECRET`
+5. 复制 **Google Play 公共 SDK Key** 填到 `puff-cloud.js` 的 `CLOUD_CONFIG.revenueCatAndroidKey`
+6. 安装插件：
+   ```bash
+   npm install @revenuecat/purchases-capacitor
+   npx cap sync android
+   ```
+
+App 里用户的 RevenueCat ID 是 `puff_<用户 id>`，后端靠它识别是谁付了钱。
+
+## 5. 隐私政策 / 用户协议
+
+把网址填到 `puff-redesign.js` 的 `PUFF_CONFIG.termsUrl` / `privacyUrl`，Play Console 的「数据安全」表单也要如实填写：会收集邮箱、日记与档案内容（用于云同步和 AI 对话）、购买记录。账号删除入口在「我的 → 账号与数据 → 删除账号」，Play 还要求一个网页版删除说明链接。
+
+## 数据同步是怎么工作的
+
+- 没登录时，数据只在手机本地。
+- 登录（Google 或邮箱）后，本地数据和云端数据会**合并**：日记、历史肯定语按条合并，练习记录取较大值，显化档案按字段合并，不会互相覆盖丢失。
+- 之后每次有改动，4 秒后自动上传；切到后台、回到前台时也会同步。另一台手机改过的内容，回到 App 时会自动拉下来。
+- API Key、登录凭证这类敏感信息**永远不会上传**；自定义的大图片背景只保存在本机。

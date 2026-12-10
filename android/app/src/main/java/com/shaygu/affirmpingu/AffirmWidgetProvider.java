@@ -44,7 +44,13 @@ public class AffirmWidgetProvider extends AppWidgetProvider {
     String day = todayKey();
     int count = AffirmStore.getCountForDay(context, day);
     RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.widget_affirm);
-    views.setTextViewText(R.id.widget_count, String.valueOf(count));
+    int streak = AffirmStore.getStreak(context);
+    views.setTextViewText(
+        R.id.widget_count, context.getString(R.string.widget_count_fmt, count, streak));
+    String line = AffirmStore.getLine(context);
+    if (line != null && !line.isEmpty()) {
+      views.setTextViewText(R.id.widget_line, line);
+    }
 
     Intent affirmIntent = new Intent(context, AffirmWidgetProvider.class);
     affirmIntent.setAction(ACTION_AFFIRM);
@@ -54,10 +60,9 @@ public class AffirmWidgetProvider extends AppWidgetProvider {
             1,
             affirmIntent,
             PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-    views.setOnClickPendingIntent(R.id.widget_pingu, affirmPending);
-    views.setOnClickPendingIntent(R.id.widget_root, affirmPending);
+    views.setOnClickPendingIntent(R.id.widget_puff, affirmPending);
 
-    Intent openIntent = new Intent(context, LiteActivity.class);
+    Intent openIntent = new Intent(context, MainActivity.class);
     openIntent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
     PendingIntent openPending =
         PendingIntent.getActivity(
@@ -65,7 +70,8 @@ public class AffirmWidgetProvider extends AppWidgetProvider {
             2,
             openIntent,
             PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-    views.setOnClickPendingIntent(R.id.widget_count, openPending);
+    views.setOnClickPendingIntent(R.id.widget_text, openPending);
+    views.setOnClickPendingIntent(R.id.widget_root, openPending);
 
     manager.updateAppWidget(appWidgetId, views);
   }

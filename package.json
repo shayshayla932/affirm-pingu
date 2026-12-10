@@ -20,7 +20,7 @@
   },
   "build": {
     "appId": "com.shaygu.affirmpingu",
-    "productName": "Affirm Pingu",
+    "productName": "Puff",
     "files": [
       "main.js",
       "index.html",
@@ -47,6 +47,7 @@
     "@capacitor/android": "^8.5.0",
     "@capacitor/app": "^8.1.1",
     "@capacitor/cli": "^8.5.0",
-    "@capacitor/core": "^8.5.0"
+    "@capacitor/core": "^8.5.0",
+    "@capacitor/local-notifications": "^8.0.0"
   }
 }
