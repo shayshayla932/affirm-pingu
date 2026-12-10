@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lite_app_name">Puff Quick</string>
+    <string name="widget_name">Puff daily affirmation</string>
+    <string name="widget_description">See today\'s affirmation on your home screen and tap Puff to count</string>
+    <string name="widget_puff_desc">Tap Puff to count</string>
+    <string name="widget_label">TODAY\'S AFFIRMATION</string>
+    <string name="widget_line_default">Good things are finding their way to me.</string>
+    <string name="widget_count_fmt">%1$d today · %2$d-day streak</string>
+</resources>

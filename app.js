@@ -89,7 +89,7 @@
       navHome: "首页",
       navDiary: "感恩日记",
       navFavorites: "收藏",
-      greetingName: "小 Gin,",
+      greetingName: "你好呀，",
       greetingDiaryHint: "你今天还没有开始写你的感恩日记",
       greetingDiaryDone: "今天已经写下感恩了，真棒",
       greetingCheckinA: "今天的打卡还没开始，展开每日任务来一轮？",
@@ -126,9 +126,9 @@
       musicProviderSpotifyLead: "登录 Spotify 并选择要在仪式中播放的歌单（需 Premium）。",
       musicProviderAppleLead: "在 Apple Music 登录后，保存要播放的歌单链接。",
       musicProviderNeteaseLead:
-        "网易没有开放给网页的播放 API，Pingu 无法在应用内替你播歌。仪式时只能打开你保存的分享链接，或在 App 里自己播放。",
+        "网易没有开放给网页的播放 API，棉棉无法在应用内替你播歌。仪式时只能打开你保存的分享链接，或在 App 里自己播放。",
       musicProviderQqLead:
-        "QQ 分享多是短链（如 c6.y.qq.com），会跳转到站内，没有官方 API 无法在 Pingu 内解析或播放。请保存整段分享链接，仪式时由系统打开 QQ 音乐。",
+        "QQ 分享多是短链（如 c6.y.qq.com），会跳转到站内，没有官方 API 无法在棉棉内解析或播放。请保存整段分享链接，仪式时由系统打开 QQ 音乐。",
       musicNeteaseSteps:
         "1. 在网易 App 里登录\n2. 分享歌单/单曲 → 复制整段文字或链接粘贴下方（不必找 ID）\n3. 点「完成」→ 仪式开始时会打开该链接\n4. 没链接也可以：仪式时只打开网易 App，你在 App 里自己点播放",
       musicQqSteps:
@@ -136,9 +136,9 @@
       musicSharePaste: "粘贴 QQ / 网易分享链接（可选）",
       musicSharePastePh: "整段口令或 https://… 短链都可以，无需识别 song id",
       musicCompanionNote:
-        "说明：国内音乐平台的版权与接口不对第三方网页开放；只有 Spotify（Premium + 连接）能在 Pingu 里直接播歌单并切歌。",
+        "说明：国内音乐平台的版权与接口不对第三方网页开放；只有 Spotify（Premium + 连接）能在棉棉里直接播歌单并切歌。",
       musicCompanionSaved: "已保存：仪式时会打开链接或音乐 App",
-      musicCompanionStart: "请在打开的音乐 App 里点播放（Pingu 无法代播）",
+      musicCompanionStart: "请在打开的音乐 App 里点播放（棉棉无法代播）",
       musicCompanionPlay: "打开音乐",
       musicParseShare: "识别",
       musicParseOk: "已识别，请点「完成」保存",
@@ -150,7 +150,7 @@
       musicModeMulti: "多首单曲",
       musicModeHandoff: "App 内自播",
       musicModeHandoffLead:
-        "私有/无分享权限的歌单用这个：仪式开始时打开 App，你在 App 里自己点播放即可（Pingu 不绑具体歌单）。",
+        "私有/无分享权限的歌单用这个：仪式开始时打开 App，你在 App 里自己点播放即可（棉棉不绑具体歌单）。",
       musicModeMultiLead: "每行一首单曲 ID（分享单曲往往比歌单容易），仪式内可点「下一首」切换。",
       musicNeteaseSongIds: "单曲 ID 列表（每行一个数字）",
       musicQqSongMids: "songmid 列表（每行一个）",
@@ -200,7 +200,15 @@
       diaryPlaceholder: "今天想感谢什么？",
       diaryStylePlain: "纯白",
       diaryStyleLined: "横线纸",
-      diaryEmpty: "还没有日记，点右上角 + 写下今天的小确幸",
+      diaryEmpty: "这里还空空的。写下今天一件小小的好事，棉棉陪你收着。",
+      diaryLead: "小事情，也值得被记住。",
+      navStoryShort: "故事",
+      navDiaryShort: "日记",
+      navMe: "我的",
+      navChatShort: "棉棉",
+      puffName: "棉棉",
+      chatPuffSub: "记得你的愿望",
+      chatNeedAccount: "登录后就能和棉棉聊天啦。它会记得你的愿望，陪你每天复盘。",
       diaryToday: "今天",
       diaryYesterday: "昨天",
       favoritesSub: "收藏视频，随时回看",
@@ -212,10 +220,10 @@
       ritualFinished: "今天的仪式完成啦",
       sessionPause: "暂停",
       sessionResume: "继续",
-      tapBuddyHint: "点按nunu可以进行计数",
+      tapBuddyHint: "点一下棉棉就能计数",
       statsMovedHint: "统计已移到日历页的「统计」标签。",
       profileTitle: "显化档案",
-      profileIntro: "这些会喂给 coach。你可以随时改；对话里学到的新细节也会往这里补。",
+      profileIntro: "棉棉会根据这里的内容，为你定制练习和建议。随时可以改，聊天里提到的新细节也会自动补充进来。",
       profileGoal: "终点目标",
       profileOldStory: "旧故事",
       profileEffective: "有效肯定语",
@@ -225,12 +233,12 @@
       navCalendar: "日历",
       navAffirm: "肯定语",
       navStats: "统计",
-      navChat: "Pingu 对话",
+      navChat: "棉棉对话",
       navResources: "资源",
       navSettings: "设置",
       collapseRail: "收起侧栏",
       expandRail: "展开侧栏",
-      chatPlaceholder: "跟 Pingu 聊聊…",
+      chatPlaceholder: "和棉棉说说…",
       chatApiHeading: "对话 · API",
       chatApiHeadingAdvanced: "高级 · 自带 API Key",
       cloudHeading: "Assistant",
@@ -252,7 +260,7 @@
       cloudRegisterOk: "注册成功，请激活兑换码",
       cloudRedeemOk: "兑换成功",
       cloudOrKeyMissing: "请登录 Assistant 并激活兑换码，或在「高级」里填写 API Key",
-      cloudChatQuota: "助手次数或套餐已用完",
+      cloudChatQuota: "这个月的免费对话用完啦，升级 Puff Plus 就能继续聊。",
       cloudAuthFailed: "登录失败，请检查邮箱、密码与服务地址",
       cloudRedeemFailed: "兑换失败，请检查兑换码",
       accountSecurityRow: "账号与数据",
@@ -277,7 +285,7 @@
       authBindFail: "绑定失败，可能已被其他账号使用",
       privacyHeading: "隐私与安全",
       privacyLead:
-        "Affirm Pingu 以本机优先保存日记与档案；使用云端助手时，对话经加密连接发往 AI 服务生成回复。",
+        "Puff 以本机优先保存日记与档案；使用云端助手时，对话经加密连接发往 AI 服务生成回复。",
       privacyDataLocalTitle: "本机数据",
       privacyDataLocalBody:
         "肯定语、感恩日记、显化档案、外观与多数设置保存在你的设备上，不会自动上传，除非你使用云端助手等功能。",
@@ -326,7 +334,7 @@
       urlPlaceholder: "粘贴 B站 / YouTube 等视频链接…",
       titlePlaceholder: "标题（可选，不填自动识别）",
       add: "添加",
-      dailyTasks: "今日任务",
+      dailyTasks: "今日仪式",
       doneMark: "✓ 已完成",
       robotic: "机械 A",
       visual: "视觉化",
@@ -334,7 +342,7 @@
       startVisual: "开始视觉化",
       restartRobotic: "再做一次机械 A",
       restartVisual: "再做一次视觉化",
-      roboticEmpty: "还没有机械 A 短句。去对话点「今日复盘」生成，或点首页形象用当前肯定语练习。",
+      roboticEmpty: "还没有今天的短句。和棉棉做一次「今日复盘」，或直接点一下棉棉，用当前肯定语练习。",
       visualEmpty: "还没有今日视觉化脚本。去对话点「今日复盘」生成。",
       switchToStory: "切换到故事稿",
       switchToRobotic: "切换到机械 A 短句",
@@ -398,7 +406,7 @@
       save: "保存",
       editPlaceholderRobotic: "写一句机械 A 短句…",
       profileTitle: "显化档案",
-      profileIntro: "这些会喂给 coach。你可以随时改；对话里学到的新细节也会往这里补。",
+      profileIntro: "棉棉会根据这里的内容，为你定制练习和建议。随时可以改，聊天里提到的新细节也会自动补充进来。",
       profileGoal: "终点目标",
       profileOldStory: "旧故事",
       profileEffective: "有效肯定语",
@@ -463,9 +471,9 @@
       xiaohongshu: "小红书",
       xiaohongshuContent: "小红书内容",
       customLinkHost: "自定义链接",
-      coachReady: "高阶显化 coach 已就绪。可点「今日复盘」，或直接说今天的状态。",
+      coachReady: "嗨，我在这儿～想聊聊今天的心情，还是一起做个今日复盘？",
       coachReadyEn: "Advanced manifestation coach is ready. Tap Daily Review, or tell me how you're doing today.",
-      thinking: "Pingu 思考中…",
+      thinking: "Puff 思考中…",
       profileFieldsUpdated: "档案字段已更新 +{n}",
       notesAdded: "备注已补充 +{n}",
       dailySynced: "今日目标已同步到首页仪式",
@@ -552,14 +560,14 @@
       done: "Done",
       back: "Back",
       languageHeading: "Language",
-      buddyHeading: "Home buddy",
+      buddyHeading: "Home character",
       appIconHeading: "App icon",
       backgroundHeading: "Background",
       homeBgHeading: "Home background",
       chatBgHeading: "Chat background",
       tapUpload: "Tap to upload image",
-      currentBuddy: "Current buddy",
-      appearanceNote: "Pick a preset buddy, or tap a preview to upload an image. Saved on this device.",
+      currentBuddy: "Current character",
+      appearanceNote: "Pick a character, or tap a preview to upload an image. Saved on this device.",
       presetPingu: "Pingu",
       presetJishibao: "Jishibao",
       presetXuebiIdle: "Xuebi idle",
@@ -567,22 +575,22 @@
       presetCustom: "Custom",
       presetNunu: "Nunu",
       navHome: "Home",
-      navDiary: "Diary",
+      navDiary: "Journal",
       navFavorites: "Favorites",
-      greetingName: "Little Gin,",
-      greetingDiaryHint: "You haven't started your gratitude diary today",
+      greetingName: "Hi there,",
+      greetingDiaryHint: "You haven't started your gratitude journal today",
       greetingDiaryDone: "You already wrote gratitude today — nice",
       greetingCheckinA: "You haven't checked in today — open daily tasks?",
-      greetingCheckinB: "Robotic A and visualization are waiting for today's check-in.",
+      greetingCheckinB: "Repetition and visualization are waiting for today's check-in.",
       greetingCheckinPartial: "Almost done with today's check-in — one more step.",
       greetingDiaryA: "Check-in done — want to write gratitude?",
-      greetingDiaryB: "Your gratitude diary is still empty today.",
+      greetingDiaryB: "Your gratitude journal is still empty today.",
       greetingAllA: "Anything you want to talk about? Tap the crystal.",
       greetingAllB: "Everything you want — you already have it.",
       greetingAllC: "You're the richest queen — enjoy today.",
       greetingAllD: "You're in a great flow — tap me to affirm again.",
       musicSheetTitle: "Ritual background music",
-      musicSheetLead: "Plays during visualization or robotic A. Connect Spotify or paste a link.",
+      musicSheetLead: "Plays during visualization or repetition. Connect Spotify or paste a link.",
       musicTabUrl: "Direct URL",
       musicSpotifyClientId: "Spotify Client ID (developer dashboard)",
       musicSpotifyClientHint:
@@ -606,9 +614,9 @@
       musicProviderSpotifyLead: "Sign in to Spotify and pick a playlist for rituals (Premium required).",
       musicProviderAppleLead: "After signing in to Apple Music, save your playlist link.",
       musicProviderNeteaseLead:
-        "NetEase has no public web playback API — Pingu can't stream inside the app. Save a share link to open at ritual start, or play manually in the app.",
+        "NetEase has no public web playback API — Puff can't stream inside the app. Save a share link to open at ritual start, or play manually in the app.",
       musicProviderQqLead:
-        "QQ shares are often short links that redirect in-app; without an official API we can't parse or play them inside Pingu. Paste the full share URL to open at ritual time.",
+        "QQ shares are often short links that redirect in-app; without an official API we can't parse or play them inside Puff. Paste the full share URL to open at ritual time.",
       musicNeteaseSteps:
         "1. Sign in in the NetEase app\n2. Share → copy link/text and paste below (no song ID needed)\n3. Tap Done — ritual opens that link\n4. Or leave blank and open the app at ritual start",
       musicQqSteps:
@@ -616,9 +624,9 @@
       musicSharePaste: "Paste share link (optional)",
       musicSharePastePh: "Full share text or https://… — no ID parsing",
       musicCompanionNote:
-        "Domestic streaming services don't offer third-party web playback; only Spotify (Premium + connect) plays in Pingu with skip controls.",
+        "Domestic streaming services don't offer third-party web playback; only Spotify (Premium + connect) plays in Puff with skip controls.",
       musicCompanionSaved: "Saved — we'll open your link or the music app when the ritual starts",
-      musicCompanionStart: "Press play in the music app (Pingu can't stream for you)",
+      musicCompanionStart: "Press play in the music app (Puff can't stream for you)",
       musicCompanionPlay: "Open music",
       musicParseShare: "Parse",
       musicParseOk: "Parsed — tap Done to save",
@@ -673,13 +681,21 @@
       editPlaceholderStory: "Write your new story here…",
       discard: "Discard",
       save: "Save",
-      diaryTitle: "Gratitude diary",
+      diaryTitle: "Gratitude journal",
       diaryAdd: "New entry",
       diaryNew: "Write gratitude",
       diaryPlaceholder: "What are you grateful for today?",
       diaryStylePlain: "Plain",
       diaryStyleLined: "Lined",
-      diaryEmpty: "No entries yet — tap + to write a little joy",
+      diaryEmpty: "Nothing here yet. Write down one small good thing from today — Puff will keep it safe.",
+      diaryLead: "Little things, big love.",
+      navStoryShort: "Story",
+      navDiaryShort: "Journal",
+      navMe: "Me",
+      navChatShort: "Puff",
+      puffName: "Puff",
+      chatPuffSub: "Remembers your goals",
+      chatNeedAccount: "Sign in to chat with Puff. It remembers your goals and checks in with you every day.",
       diaryToday: "Today",
       diaryYesterday: "Yesterday",
       favoritesSub: "Saved videos, always here",
@@ -691,10 +707,10 @@
       ritualFinished: "Today's ritual is done",
       sessionPause: "Pause",
       sessionResume: "Resume",
-      tapBuddyHint: "Tap nunu to count",
+      tapBuddyHint: "Tap Puff to count",
       statsMovedHint: "Stats moved into the Calendar → Stats tab.",
       profileTitle: "Manifestation profile",
-      profileIntro: "These feed the coach. Edit anytime; chat can fill in details too.",
+      profileIntro: "Puff uses this to personalise your practice. Edit anytime — chats can fill in details too.",
       profileGoal: "End goal",
       profileOldStory: "Old story",
       profileEffective: "Effective affirmations",
@@ -704,12 +720,12 @@
       navCalendar: "Calendar",
       navAffirm: "Affirmations",
       navStats: "Stats",
-      navChat: "Chat with Pingu",
+      navChat: "Chat with Puff",
       navResources: "Resources",
       navSettings: "Settings",
       collapseRail: "Collapse toolbar",
       expandRail: "Expand toolbar",
-      chatPlaceholder: "Ask Pingu…",
+      chatPlaceholder: "Talk to Puff…",
       chatApiHeading: "Chat · API",
       chatApiHeadingAdvanced: "Advanced · own API key",
       cloudHeading: "Assistant",
@@ -731,7 +747,7 @@
       cloudRegisterOk: "Registered — redeem a code",
       cloudRedeemOk: "Code redeemed",
       cloudOrKeyMissing: "Sign in to Assistant and redeem a code, or add an API key under Advanced",
-      cloudChatQuota: "Assistant quota exhausted",
+      cloudChatQuota: "You've used this month's free chats. Upgrade to Puff Plus to keep talking.",
       cloudAuthFailed: "Sign-in failed — check email, password, and server URL",
       cloudRedeemFailed: "Invalid or used code",
       accountSecurityRow: "Account & data",
@@ -756,10 +772,10 @@
       authBindFail: "Couldn't link — may already be in use",
       privacyHeading: "Privacy & security",
       privacyLead:
-        "Affirm Pingu keeps diary and profile data on your device first; cloud assistant chat is sent over HTTPS to generate replies.",
+        "Puff keeps journal and profile data on your device first; cloud assistant chat is sent over HTTPS to generate replies.",
       privacyDataLocalTitle: "On-device data",
       privacyDataLocalBody:
-        "Affirmations, diary, manifestation profile, and appearance stay on your device unless you use cloud features.",
+        "Affirmations, journal, manifestation profile, and appearance stay on your device unless you use cloud features.",
       privacyCloudTitle: "Cloud assistant",
       privacyCloudBody:
         "Chat and a local activity summary for coaching are sent over HTTPS to the creator's AI service. Don't send passwords or card numbers.",
@@ -805,25 +821,25 @@
       urlPlaceholder: "Paste a Bilibili / YouTube link…",
       titlePlaceholder: "Title (optional)",
       add: "Add",
-      dailyTasks: "Today's tasks",
+      dailyTasks: "Today's ritual",
       doneMark: "✓ Done",
-      robotic: "Robotic A",
+      robotic: "Repetition",
       visual: "Visualize",
-      startRobotic: "Start robotic A",
+      startRobotic: "Start repetition",
       startVisual: "Start visualize",
-      restartRobotic: "Do robotic A again",
+      restartRobotic: "Do repetition again",
       restartVisual: "Visualize again",
-      roboticEmpty: "No robotic A line yet. Generate one in chat via Daily Review, or tap your buddy to practice with the current affirmation.",
+      roboticEmpty: "No mantra yet. Ask Puff for one in Daily Review, or tap Puff to practise with your current affirmation.",
       visualEmpty: "No visualize script yet. Generate one in chat via Daily Review.",
       switchToStory: "Switch to story",
-      switchToRobotic: "Switch to robotic A",
+      switchToRobotic: "Switch to repetition",
       collapseTasks: "Collapse today's tasks",
       expandTasks: "Expand today's tasks",
       storyMode: "Story",
-      roboticMode: "Robotic A",
-      switchBubble: "Switch story / robotic A",
+      roboticMode: "Repetition",
+      switchBubble: "Switch story / repetition",
       sessionInProgress: "Session in progress",
-      sessionRoboticHint: "Tap buddy to count · report after",
+      sessionRoboticHint: "Tap Puff to count · log it after",
       sessionVisualHint: "Stay in the end scene · no grabbing",
       visualFallback:
         "Close your eyes. Step into the end: it's already yours, easy and natural. Stay in possession — no bargaining, no begging.",
@@ -845,13 +861,13 @@
       heatHigh: "More",
       statsTodayKicker: "Today's count",
       statsTimesUnit: "times",
-      statsTodayCaption: "Taps on the home buddy count here too.",
+      statsTodayCaption: "Taps on Puff at home count here too.",
       statsChartKicker: "Daily counts",
       statsPrevPeriod: "Previous period",
       statsNextPeriod: "Next period",
       statsDetailSummary: "{n}×",
-      statsDetailEmpty: "No affirmations this day yet — tap the buddy on home to start.",
-      statsDetailRitual: "Visual {visual} · Robotic {robotic}",
+      statsDetailEmpty: "No practice this day yet — tap Puff on the home screen to start.",
+      statsDetailRitual: "Visualise {visual} · Repeat {robotic}",
       statsDetailDone: "Done",
       statsDetailNotDone: "Not done",
       dailyTasksShort: "Today",
@@ -859,8 +875,8 @@
       historyTitle: "Affirmations",
       writeNew: "Write",
       currentStory: "Current story",
-      currentRobotic: "Current robotic A",
-      editHistory: "Edit history",
+      currentRobotic: "Current mantra",
+      editHistory: "Past affirmations",
       historyEmpty: "No edit history yet",
       historyFilterAll: "All",
       tagMoney: "Money",
@@ -875,9 +891,9 @@
       editTitle: "Write affirmation",
       discard: "Discard",
       save: "Save",
-      editPlaceholderRobotic: "Write a short robotic A line…",
+      editPlaceholderRobotic: "Write a short mantra…",
       profileTitle: "Manifestation profile",
-      profileIntro: "This feeds the coach. Edit anytime — details learned in chat are filled in here too.",
+      profileIntro: "Puff uses this to personalise your practice. Edit anytime — details from chats are added here too.",
       profileGoal: "End goal",
       profileOldStory: "Old story",
       profileEffective: "Effective affirmations",
@@ -916,8 +932,8 @@
       noEntry: "No entry",
       calendarCellMeta: "{date} · {duration}{count}",
       ritualCancelToast: "Cancelled · {n} this session",
-      ritualRoboticToast: "Robotic A session: {n}",
-      ritualRoboticEnded: "Robotic A session ended",
+      ritualRoboticToast: "Repetition session: {n}",
+      ritualRoboticEnded: "Repetition session ended",
       ritualVisualDoneToast: "Visualization complete",
       delete: "Delete",
       deleteRecord: "Delete this record",
@@ -942,14 +958,14 @@
       xiaohongshu: "Xiaohongshu",
       xiaohongshuContent: "Xiaohongshu post",
       customLinkHost: "Custom link",
-      coachReady: "Advanced manifestation coach is ready. Tap Daily Review, or tell me how you're doing today.",
-      coachReadyEn: "Advanced manifestation coach is ready. Tap Daily Review, or tell me how you're doing today.",
-      thinking: "Pingu is thinking…",
+      coachReady: "Hi, I'm here. Want to talk about how today went, or do a quick daily review together?",
+      coachReadyEn: "Hi, I'm here. Want to talk about how today went, or do a quick daily review together?",
+      thinking: "Puff is thinking…",
       profileFieldsUpdated: "Profile fields updated +{n}",
       notesAdded: "Notes added +{n}",
       dailySynced: "Today's goals synced to home rituals",
       storySynced: "Story synced to history & bubble",
-      roboticSynced: "Robotic A line synced",
+      roboticSynced: "Mantra updated",
       requestFailed: "Request failed",
       noApiKey: "No API key set yet",
       apiKeyInvalid: "Invalid API key. Create one at platform.openai.com (not your ChatGPT password).",
@@ -964,7 +980,7 @@
       activityRecent: "Last 2 weeks:\n{lines}",
       activityNoRecent: "No records in the last 2 weeks",
       activityStory: "Current story:\n{text}",
-      activityRobotic: "Current robotic A:\n{text}",
+      activityRobotic: "Current mantra:\n{text}",
       activityGoals: "Today's goals:\n{text}",
       activityDayLine: "{date}: {n}× / {duration}",
       profileGoalLine: "End goal:\n{text}",
@@ -1000,15 +1016,15 @@
       faq1q: "I've affirmed a lot — why no results?",
       faq1a: "Count isn't a scoreboard. What matters is which identity you use to interpret reality. Affirming “I already have it” while proving “I don't” with 3D reinforces the old story. Stabilize self-concept (SC) first, then let affirming serve the new assumption — not anxious counting.",
       faq2q: "I crash the moment I see 3D feedback. Help?",
-      faq2a: "3D is an echo of the old state, not a veto. When you crash, don't force “I don't care” — feel it, then rewrite the inner line: from “why isn't it here” to “this is an old echo; I'm already at the end.” Then do 5–10 minutes of robotic A or an end-state visualization.",
+      faq2a: "3D is an echo of the old state, not a veto. When you crash, don't force “I don't care” — feel it, then rewrite the inner line: from “why isn't it here” to “this is an old echo; I'm already at the end.” Then do 5–10 minutes of repetition or an end-state visualization.",
       faq3q: "Self-concept (SC) feels shaky. How do I fix it?",
       faq3a: "Pull worth off external proof. Write short present-tense, already-owning lines about who you are / what you deserve — before end-goal flattery. When SC is steady, end affirmations can stand.",
       faq4q: "How do I write affirmations that work?",
       faq4a: "Specific, positive, present tense, already happened; avoid no / not / never. Don't secretly admit “I don't have it yet.” Long or conflicting lines — split into one short robotic line.",
-      faq5q: "Does robotic A require feeling?",
-      faq5a: "No. Robotic A interrupts the old inner talk and installs a new assumption — it can be flat and multitasked. Chasing emotional peaks turns into performance; what changes is the story you default to.",
+      faq5q: "Does repetition require feeling?",
+      faq5a: "No. Repetition interrupts the old inner talk and installs a new assumption — it can be flat and multitasked. Chasing emotional peaks turns into performance; what changes is the story you default to.",
       faq6q: "I assume it's done by day, doubt at night. Is that wavering?",
-      faq6a: "Yes. Jumping between stories reads delay as failure. Don't “try harder” — Just Decide: pick the new story, hold it with robotic A by day, sleep in the end scene at night, and stop using 3D as surveillance.",
+      faq6a: "Yes. Jumping between stories reads delay as failure. Don't “try harder” — Just Decide: pick the new story, hold it with repetition by day, sleep in the end scene at night, and stop using 3D as surveillance.",
       faq7q: "My visualization keeps playing “what if I still don't have it”?",
       faq7a: "That's scarcity. Visualization is the natural everyday feel after it's already yours — how you walk, talk, spend the day — not begging or rescue plots.",
       faq8q: "Do I have to manifest lottery / huge goals to “succeed”?",
@@ -1296,7 +1312,7 @@
     "欢迎回来": "Welcome back", "登录方式": "Sign-in method", "邮箱": "Email", "手机号": "Phone",
     "还没有账号？": "No account yet?", "注册": "Register", "关于应用": "About",
     "把愿望": "Turn wishes", "练成每天的力量": "into everyday strength",
-    "账号与数据": "Account & Data", "Dreamey 用户": "Dreamey User", "账号设置": "Account settings",
+    "账号与数据": "Account & Data", "Puff 用户": "Puff User", "账号设置": "Account settings",
     "修改密码": "Change password", "更新当前账号的登录密码": "Update the password for this account",
     "当前密码": "Current password", "新密码（至少 8 位）": "New password (8+ characters)", "确认新密码": "Confirm new password",
     "保存密码": "Save password", "下载本机聊天记录": "Download local chat history", "导出为可阅读的文本文件": "Export as a readable text file",
@@ -1311,7 +1327,7 @@
     "个收藏": "saved items", "正在识别…": "Reading…", "删除文件夹": "Delete folder", "修改文件夹名称": "Rename folder",
     "今天还没有开始肯定语练习，先轻轻点一次棉棉，让状态启动起来。": "You haven't started affirmations today. Tap Puff once to ease into the state.",
     "今日": "Today", "累计": "Total", "少": "Less", "多": "More",
-    "机械 A · 10 分钟": "Robotic A · 10 min", "机械 A · 本次练习总结": "Robotic A · Session summary",
+    "机械 A · 10 分钟": "Repetition · 10 min", "机械 A · 本次练习总结": "Repetition · Session summary",
     "暂停": "Pause", "结束并记完成": "Finish and mark complete", "确认": "Confirm",
     "中文": "中文", "English": "English"
   };
@@ -1325,7 +1341,7 @@
     nodes.forEach((node) => {
       const parent = node.parentElement;
       if (!parent || ["SCRIPT", "STYLE", "TEXTAREA"].includes(parent.tagName)) return;
-      if (parent.closest(".chat-messages, .resource-cards, .diary-body, .history-list")) return;
+      if (parent.closest(".chat-messages, .resource-cards, .journal-body, .history-list")) return;
       const raw = node.nodeValue || "";
       const trimmed = raw.trim();
       if (!map[trimmed]) return;
@@ -4891,7 +4907,7 @@
       ].join("\n");
 
     return [
-      "你是 Affirm Pingu 的高阶显化导师（Pingu Coach）。",
+      "你是 Puff 的高阶显化导师（棉棉 Coach）。",
       "严格遵循下面的 coach 手册与用户档案；不要降级成只会安慰的聊天机器人。",
       locale === "en"
         ? "Reply in English. Diagnose first, then explain the mechanism and give actionable steps."
@@ -5039,10 +5055,15 @@
     }
   }
 
-  function createChatAvatar() {
+  function createChatAvatar(eyes) {
     const wrap = document.createElement("div");
     wrap.className = "chat-msg-avatar";
     wrap.setAttribute("aria-hidden", "true");
+    if (window.Puff && typeof window.Puff.renderSVG === "function") {
+      wrap.classList.add("is-puff");
+      wrap.innerHTML = window.Puff.renderSVG({ color: theme.puffColor || "pink", eyes: eyes || "auto" });
+      return wrap;
+    }
     const img = document.createElement("img");
     img.src = CHAT_AVATAR_SRC;
     img.alt = "";
@@ -5062,7 +5083,7 @@
     if (role === "assistant") {
       const row = document.createElement("div");
       row.className = `chat-row assistant${extraClass ? ` ${extraClass}` : ""}`;
-      row.appendChild(createChatAvatar());
+      row.appendChild(createChatAvatar(extraClass.includes("pending") ? "squeeze" : "auto"));
       row.appendChild(bubble);
       els.chatMessages.appendChild(row);
       return bubble;
@@ -5099,9 +5120,11 @@
     els.chatMessages.innerHTML = "";
     if (!ai.messages.length) {
       const empty = document.createElement("div");
-      empty.className = "chat-bubble system";
-      empty.textContent = canUseAnyChat() ? t("coachReady") : t("cloudOrKeyMissing");
+      empty.className = "chat-bubble system puff-empty";
+      empty.dataset.puffEmpty = "chat";
+      empty.textContent = canUseAnyChat() ? t("coachReady") : t("chatNeedAccount");
       els.chatMessages.appendChild(empty);
+      window.PuffUI?.decorateEmpty?.(empty);
       updateChatJumpBottom();
       return;
     }
@@ -5557,13 +5580,13 @@
   function downloadLocalChatHistory() {
     const rows = Array.isArray(ai.messages) ? ai.messages : [];
     const header = [
-      "Dreamey. 本机聊天记录",
+      "Puff 本机聊天记录",
       `导出时间：${new Date().toLocaleString()}`,
       "",
     ];
     const body = rows.length
       ? rows.flatMap((message) => [
-          message.role === "user" ? "我" : "Dreamey",
+          message.role === "user" ? "我" : "棉棉",
           String(message.content || "").trim(),
           "",
         ])
@@ -5612,6 +5635,7 @@
     });
     if (res.status === 402) {
       if (data?.user) applyCloudUser(data.user);
+      try { window.PuffUI?.openPaywall?.("quota"); } catch {}
       throw new Error(t("cloudChatQuota"));
     }
     if (!res.ok) {
@@ -5891,7 +5915,7 @@
   }
 
   function defaultDisplayName() {
-    return t("greetingName").replace(/,\s*$/, "").trim();
+    return locale === "en" ? "Friend" : "朋友";
   }
 
   function getUserDisplayName() {
@@ -6079,7 +6103,7 @@
     if (els.iconChat) els.iconChat.classList.remove("active");
     if (els.iconSettings) els.iconSettings.classList.add("active");
     els.screen?.classList.add("page-open");
-    setNavActive("home");
+    setNavActive("me");
     syncUserCenterProfile();
     appearanceDraft = { ...theme };
     syncAppearanceFields();
@@ -6104,11 +6128,15 @@
         authUiMode === "register" ? t("authSubmitRegister") : t("authSubmitLogin");
     }
     if (els.authFormTitle) {
-      els.authFormTitle.textContent = authUiMode === "register" ? "创建账号" : "欢迎回来";
+      els.authFormTitle.textContent = authUiMode === "register"
+        ? (locale === "en" ? "Create your account" : "创建账号")
+        : (locale === "en" ? "Welcome back" : "欢迎回来");
     }
     if (els.authSwitchMode) {
       els.authSwitchMode.innerHTML =
-        authUiMode === "register" ? "已有账号？<span>登录</span>" : "还没有账号？<span>注册</span>";
+        authUiMode === "register"
+          ? (locale === "en" ? "Already have an account? <span>Log in</span>" : "已有账号？<span>登录</span>")
+          : (locale === "en" ? "New here? <span>Sign up</span>" : "还没有账号？<span>注册</span>");
     }
     if (els.authPassword) {
       els.authPassword.autocomplete = authUiMode === "register" ? "new-password" : "current-password";
@@ -6659,6 +6687,7 @@
       affirm: els.iconAffirm,
       diary: els.iconDiary,
       favorites: els.iconFavorites,
+      me: document.getElementById("icon-me"),
     };
     Object.entries(map).forEach(([key, el]) => {
       el?.classList.toggle("is-active", key === activeNav);
@@ -6915,8 +6944,8 @@
   }
 
   function initRitualCollapsed() {
-    // V2 home matches Figma default: task card collapsed
-    setRitualCollapsed(true);
+    // Puff redesign: today's ritual card is visible by default on home
+    setRitualCollapsed(false);
   }
 
   if (els.ritualCollapse) {
@@ -7843,7 +7872,7 @@
     await loadSpotifySdk();
     if (spotifyPlayer) return spotifyPlayer;
     spotifyPlayer = new window.Spotify.Player({
-      name: "Affirm Pingu",
+      name: "Puff",
       getOAuthToken: (cb) => {
         spotifyAccessToken().then((t) => cb(t || ""));
       },
@@ -8506,13 +8535,17 @@
     root.innerHTML = "";
     const lead = document.createElement("p");
     lead.className = "favorites-lead diary-page-lead";
-    lead.textContent = "Little things, big love.";
+    lead.textContent = t("diaryLead");
     root.appendChild(lead);
     if (!diaryEntries.length) {
-      const empty = document.createElement("p");
-      empty.className = "diary-empty";
-      empty.textContent = t("diaryEmpty");
+      const empty = document.createElement("div");
+      empty.className = "diary-empty puff-empty";
+      empty.dataset.puffEmpty = "diary";
+      const msg = document.createElement("p");
+      msg.textContent = t("diaryEmpty");
+      empty.appendChild(msg);
       root.appendChild(empty);
+      window.PuffUI?.decorateEmpty?.(empty);
       return;
     }
     const today = todayKey();
@@ -9164,6 +9197,34 @@
     });
   });
 
+  window.PuffApp = {
+    t: (k, v) => t(k, v),
+    getLocale: () => locale,
+    getTheme: () => theme,
+    hasSession: () => hasCloudSession(),
+    openAuth: (mode = "register") => {
+      setAuthUiMode(mode);
+      openAuthPage({ returnTo: "onboarding" });
+    },
+    openUserCenter: () => openUserCenterPage(),
+    openSettings: () => openSettingsPage(),
+    openChat: () => els.iconChat?.click(),
+    goHome: () => goHome(),
+    toast: (msg) => showRitualToast(msg),
+    setDisplayName: (name) => {
+      if (!name) return;
+      theme.displayName = String(name).slice(0, 24);
+      try { saveTheme(theme); } catch {}
+      syncUserProfileFromTheme();
+      updateHomeGreeting();
+    },
+    completeOnboarding: () => localStorage.setItem(ONBOARDING_STORAGE_KEY, "done"),
+    setStory: (text) => { if (text) { applyAffirmationUpdate(String(text)); renderActiveBubble(); renderRitualBar(); } },
+    setRobotic: (text) => { if (text) { applyRoboticUpdate(String(text)); renderActiveBubble(); renderRitualBar(); } },
+    getState: () => state,
+    shouldOnboard: () => shouldShowOnboarding(),
+  };
+
   loadCoachManual();
 
   renderActiveBubble();
@@ -9175,8 +9236,12 @@
   setDrawer(null);
   closePages();
   if (!hasCloudSession()) {
-    setAuthUiMode("register");
-    openAuthPage({ returnTo: "onboarding" });
+    if (window.PuffUI && typeof window.PuffUI.startOnboarding === "function" && shouldShowOnboarding()) {
+      window.PuffUI.startOnboarding();
+    } else if (!window.PuffUI) {
+      setAuthUiMode("register");
+      openAuthPage({ returnTo: "onboarding" });
+    }
   }
   syncUserProfileFromTheme();
   refreshLucideIcons();

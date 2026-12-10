@@ -8,6 +8,8 @@ public final class AffirmStore {
   private static final String PREFS = "affirm_pingu_widget";
   private static final String KEY_DAY = "day";
   private static final String KEY_COUNT = "count";
+  private static final String KEY_LINE = "line";
+  private static final String KEY_STREAK = "streak";
 
   private AffirmStore() {}
 
@@ -52,5 +54,21 @@ public final class AffirmStore {
     count += 1;
     p.edit().putString(KEY_DAY, day).putInt(KEY_COUNT, count).apply();
     return count;
+  }
+
+  public static void syncWidget(Context context, String line, int streak) {
+    prefs(context)
+      .edit()
+      .putString(KEY_LINE, line == null ? "" : line.trim())
+      .putInt(KEY_STREAK, Math.max(0, streak))
+      .apply();
+  }
+
+  public static String getLine(Context context) {
+    return prefs(context).getString(KEY_LINE, "");
+  }
+
+  public static int getStreak(Context context) {
+    return prefs(context).getInt(KEY_STREAK, 0);
   }
 }
