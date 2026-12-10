@@ -38,8 +38,10 @@
         pro: { monthly: "$11.99", quarterly: "$29.99", yearly: "$59.99", quarterlyPerMonth: "$10.00 / month", yearlyPerMonth: "$5.00 / month", saveQ: "SAVE 17%", save: "SAVE 58%" },
       },
     },
-    termsUrl: "",
-    privacyUrl: "",
+    // bundled with the app (works offline); for Play Console use the public URL of the same files
+    termsUrl: "legal/terms.html",
+    privacyUrl: "legal/privacy.html",
+    deleteAccountUrl: "legal/delete-account.html",
   };
 
   const SKY_MODE_KEY = "puff-sky-mode-v1"; // auto | day | night
@@ -935,6 +937,17 @@
     return t === "pro" ? c("tierPro") : c("tierPlus");
   }
 
+  /* ---------------- legal pages in an in-app sheet ---------------- */
+  function openLegal(url) {
+    if (!url) { toast(c("paySoon")); return; }
+    if (/^https?:/i.test(url)) { window.open(url, "_blank"); return; }
+    const sheet = document.createElement("div");
+    sheet.className = "pz-legal";
+    sheet.innerHTML = `<div class="pz-legal-bar"><button type="button" aria-label="close">✕</button></div><iframe src="${esc(url)}?lang=${lang()}" title="legal"></iframe>`;
+    sheet.querySelector("button").addEventListener("click", () => { sheet.classList.add("is-leaving"); setTimeout(() => sheet.remove(), 220); });
+    document.body.appendChild(sheet);
+  }
+
   /* ---------------- remote paywall mode (freemium | hard) ---------------- */
   const REMOTE_CFG_KEY = "puff-remote-config-v1";
   function remoteConfig() {
@@ -1084,9 +1097,7 @@
         if (r.ok) { toast(c("payDone")); close(); }
         else toast(r.reason === "unavailable" ? c("payNotReady") : c("payRestoreNone"));
       } else if (act === "terms" || act === "privacy") {
-        const url = act === "terms" ? PUFF_CONFIG.termsUrl : PUFF_CONFIG.privacyUrl;
-        if (url) window.open(url, "_blank");
-        else toast(c("paySoon"));
+        openLegal(act === "terms" ? PUFF_CONFIG.termsUrl : PUFF_CONFIG.privacyUrl);
       }
     });
     document.body.appendChild(el);
@@ -1510,6 +1521,7 @@
       <button type="button" class="pz-sync-row ${signed ? "" : "is-local"}" data-act="sync">
         <span class="pz-sync-dot"></span><span class="pz-sync-text">${esc(syncStatusText())}</span>${signed ? "" : `<span class="pz-sync-cta">${esc(c("syncLoginCta"))}</span>`}
       </button>
+      <div class="pz-legal-links"><button type="button" data-legal="privacy">${esc(c("privacy"))}</button><span>·</span><button type="button" data-legal="terms">${esc(c("terms"))}</button></div>
       <div class="pz-setting-card">
         <span>${esc(c("skyTitle"))}</span>
         <div class="pz-seg" role="radiogroup">
@@ -1517,6 +1529,7 @@
         </div>
       </div>`;
     box.querySelector('[data-act="plus"]').onclick = () => openPaywall("profile");
+    box.querySelectorAll("[data-legal]").forEach((b) => b.addEventListener("click", () => openLegal(b.dataset.legal === "terms" ? PUFF_CONFIG.termsUrl : PUFF_CONFIG.privacyUrl)));
     box.querySelector('[data-act="sync"]').onclick = () => {
       if (!app()?.hasSession?.()) promptSignIn();
       else window.PuffCloud?.sync({ reason: "manual" }).then(() => enhanceUserCenter());
@@ -1622,6 +1635,7 @@
     attachSuggest,
     enforceGate,
     isHardPaywall: isHard,
+    openLegal,
     onCloudUser: () => { setTimeout(enforceGate, 50); paintQuota(); if (!document.getElementById("page-user-center")?.hidden) enhanceUserCenter(); window.PuffCloud?.billingLogin?.(); },
     onSignedIn: () => { window.PuffCloud?.afterSignIn?.(); window.PuffCloud?.startAutoSync?.(); paintQuota(); },
     onLogout: () => { paintQuota(); },

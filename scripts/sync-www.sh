@@ -16,6 +16,7 @@ rsync -a \
   --exclude '/puff/tokens.json' \
   "$ROOT/assets/" "$WWW/assets/"
 cp "$ROOT/coach/"* "$WWW/coach/" 2>/dev/null || true
+mkdir -p "$WWW/legal" && cp "$ROOT/legal/"* "$WWW/legal/"
 
 # Capacitor apps don't need service worker for offline the same way; keep files anyway
 echo "Synced web assets -> www/"
