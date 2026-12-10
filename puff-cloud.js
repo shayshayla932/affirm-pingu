@@ -12,8 +12,14 @@
   const CLOUD_CONFIG = {
     // Google Cloud Console → Credentials → OAuth client ID (type "Web application")
     googleWebClientId: "REPLACE_WITH_WEB_CLIENT_ID.apps.googleusercontent.com",
+    // Google Cloud Console → OAuth client ID (type "iOS", bundle id com.shaygu.puff)
+    googleIOSClientId: "REPLACE_WITH_IOS_CLIENT_ID.apps.googleusercontent.com",
+    // Sign in with Apple uses the app's bundle id
+    appleClientId: "com.shaygu.puff",
     // RevenueCat → Project → API keys → public Google Play SDK key
     revenueCatAndroidKey: "",
+    // RevenueCat → Project → API keys → public App Store SDK key (starts with "appl_")
+    revenueCatAppleKey: "",
     // RevenueCat entitlement identifiers (must match the dashboard)
     entitlements: { plus: "plus", pro: "pro" },
   };
@@ -65,6 +71,16 @@
   }
   function isNative() {
     return Boolean(window.Capacitor?.isNativePlatform?.());
+  }
+  function platform() {
+    try {
+      return window.Capacitor?.getPlatform?.() || "web";
+    } catch {
+      return "web";
+    }
+  }
+  function revenueCatKey() {
+    return platform() === "ios" ? CLOUD_CONFIG.revenueCatAppleKey : CLOUD_CONFIG.revenueCatAndroidKey;
   }
 
   /* ---------------- snapshot / restore ---------------- */
@@ -327,7 +343,9 @@
   async function googleIdToken() {
     const plugin = socialPlugin();
     if (plugin && isNative()) {
-      await plugin.initialize({ google: { webClientId: CLOUD_CONFIG.googleWebClientId, skipAuthOnlyAuthorizationAfterSignIn: true } });
+      const google = { webClientId: CLOUD_CONFIG.googleWebClientId, skipAuthOnlyAuthorizationAfterSignIn: true };
+      if (platform() === "ios") google.iOSClientId = CLOUD_CONFIG.googleIOSClientId;
+      await plugin.initialize({ google });
       const res = await plugin.login({ provider: "google", options: { scopes: ["email", "profile"] } });
       const token = res?.result?.idToken || res?.idToken || res?.result?.credential?.idToken;
       if (!token) throw new Error("google_no_token");
@@ -355,6 +373,27 @@
     await afterSignIn();
     return r.data.user;
   }
+  /* ---------------- Sign in with Apple (iOS) ---------------- */
+  function appleAvailable() {
+    return platform() === "ios" && Boolean(socialPlugin());
+  }
+  async function signInWithApple() {
+    const plugin = socialPlugin();
+    if (!plugin || platform() !== "ios") throw new Error("apple_unavailable");
+    await plugin.initialize({ apple: { clientId: CLOUD_CONFIG.appleClientId } });
+    const res = await plugin.login({ provider: "apple", options: { scopes: ["email", "name"] } });
+    const result = res?.result || res || {};
+    const idToken = result.idToken;
+    if (!idToken) throw new Error("apple_no_token");
+    const p = result.profile || {};
+    const name = [p.givenName, p.familyName].filter(Boolean).join(" ").trim();
+    const r = await api("/v1/auth/apple", { method: "POST", body: JSON.stringify({ idToken, name }) });
+    if (!r.ok || !r.data?.token) throw new Error(r.data?.error || "apple_signin_failed");
+    app().setSession(r.data.token, r.data.user);
+    await afterSignIn();
+    return r.data.user;
+  }
+
   async function afterSignIn() {
     setMeta({ remoteAt: 0, dirty: true }); // first sync after sign-in always merges both ways
     await billingLogin();
@@ -389,10 +428,10 @@
   async function billingLogin() {
     const P = purchasesPlugin();
     const id = app()?.getAi?.()?.cloudUserId;
-    if (!P || !CLOUD_CONFIG.revenueCatAndroidKey) return;
+    if (!P || !revenueCatKey()) return;
     try {
       if (!rcConfigured) {
-        await P.configure({ apiKey: CLOUD_CONFIG.revenueCatAndroidKey, appUserID: id ? `puff_${id}` : undefined });
+        await P.configure({ apiKey: revenueCatKey(), appUserID: id ? `puff_${id}` : undefined });
         rcConfigured = true;
       } else if (id) {
         await P.logIn({ appUserID: `puff_${id}` });
@@ -401,7 +440,7 @@
   }
   async function purchase(productId) {
     const P = purchasesPlugin();
-    if (!P || !CLOUD_CONFIG.revenueCatAndroidKey) return { ok: false, reason: "unavailable" };
+    if (!P || !revenueCatKey()) return { ok: false, reason: "unavailable" };
     if (!signedIn()) return { ok: false, reason: "signin_required" };
     try {
       await billingLogin();
@@ -421,7 +460,7 @@
   }
   async function restorePurchases() {
     const P = purchasesPlugin();
-    if (!P || !CLOUD_CONFIG.revenueCatAndroidKey) return { ok: false, reason: "unavailable" };
+    if (!P || !revenueCatKey()) return { ok: false, reason: "unavailable" };
     try {
       await billingLogin();
       const res = await P.restorePurchases();
@@ -437,6 +476,9 @@
     sync,
     startAutoSync,
     signInWithGoogle,
+    signInWithApple,
+    appleAvailable,
+    platform,
     afterSignIn,
     signOut,
     deleteAccount,

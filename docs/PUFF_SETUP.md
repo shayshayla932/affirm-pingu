@@ -1,6 +1,6 @@
 # Puff 上线配置清单（登录 / 云同步 / 订阅）
 
-> 所有原生插件（本地提醒、语音输入、Google 登录、RevenueCat）都已写进 `package.json`，GitHub Actions 打包时会自动安装并编译进 APK。用户下载 App 后什么都不用装。
+> 所有原生插件（本地提醒、语音输入、Google / Apple 登录、RevenueCat）都已写进 `package.json`，打包时会自动安装并编译进 App。用户下载 App 后什么都不用装。
 
 代码已经写好，下面这些需要你在各个后台完成（每一步只做一次）。
 
@@ -106,6 +106,58 @@ Google Play 只接受签名过的 AAB 文件。签名密钥只需要创建一次
 3. 「数据安全」表单的填写答案见 `docs/store/STORE_LISTING.md`。
 
 （这些文本是按 App 实际的数据处理方式写的，但我不是律师；如果面向欧盟等地区，建议请专业人士过目。）
+
+## 8. iOS / App Store（苹果付费为主渠道）
+
+代码已经支持 iOS：App Store 内购（经 RevenueCat，与安卓共用同一套会员档位）、通过 Apple 登录、按平台显示"在 App Store 中取消"等文案。你需要做的：
+
+### 8.1 Apple 开发者后台（developer.apple.com，需要年费会员）
+1. Certificates, Identifiers & Profiles → Identifiers → 新建 App ID：Bundle ID 填 `com.shaygu.puff`，勾选 **Sign in with Apple** 和 **In-App Purchase**。
+
+### 8.2 App Store Connect（appstoreconnect.apple.com）
+1. 我的 App → 新建 App：平台 iOS，名称 `Puff 棉棉 - 显化与肯定语陪伴`，Bundle ID 选 `com.shaygu.puff`。
+2. 先完成「协议、税务和银行业务」里的**付费 App 协议**，否则内购无法上线。
+3. App → 订阅 → 新建订阅组「Puff 会员」，在组里创建 6 个订阅（产品 ID 必须和安卓一致）：
+
+| 产品 ID | 时长 | 价格（美区 / 中国区） | 组内等级 |
+|---|---|---|---|
+| `puff_pro_yearly` | 1 年 | $59.99 / ¥228 | 1（最高） |
+| `puff_pro_quarterly` | 3 个月 | $29.99 / ¥108 | 2 |
+| `puff_pro_monthly` | 1 个月 | $11.99 / ¥45 | 3 |
+| `puff_plus_yearly` | 1 年 | $34.99 / ¥128 | 4 |
+| `puff_plus_quarterly` | 3 个月 | $16.99 / ¥58 | 5 |
+| `puff_plus_monthly` | 1 个月 | $6.99 / ¥25 | 6 |
+
+   Pro 排在 Plus 前面，这样用户从 Plus 升级到 Pro 时，苹果会自动按比例退差价。只给两个年付订阅加「推介促销优惠 → 免费试用 3 天」。
+4. 用户和访问 → 集成 → App Store Connect API：新建一个 API 密钥（下载 .p8）；再到 App 内购买项目密钥里新建一个 In-App Purchase Key。这两个都要交给 RevenueCat。
+
+### 8.3 RevenueCat
+1. 同一个项目里新增 App Store 应用，Bundle ID `com.shaygu.puff`，上传上一步的 In-App Purchase Key 和 App Store Connect API 密钥。
+2. 导入 6 个 App Store 商品，挂到已有的 `plus` / `pro` 权益上（规则和安卓一样：`plus` 挂全部，`pro` 只挂 Pro），并放进同一个 Offering。
+3. App Store Connect → App 信息 → App Store 服务器通知：生产和沙盒 URL 都填 RevenueCat 给你的地址。
+4. 把 RevenueCat 的 **App Store 公共 SDK Key**（`appl_` 开头）填到 `puff-cloud.js` 的 `CLOUD_CONFIG.revenueCatAppleKey`。
+
+两边的收入、续费、退款都会在 RevenueCat 一个后台里统一看到。
+
+### 8.4 Google 登录（iOS）
+1. Google Cloud Console → 再建一个 **iOS** 类型的 OAuth 客户端，Bundle ID `com.shaygu.puff`。
+2. 把它填到 `puff-cloud.js` 的 `CLOUD_CONFIG.googleIOSClientId`，并加进 GitHub secret `GOOGLE_CLIENT_IDS`（现在是三个 ID，逗号分隔），重新运行后端部署。
+3. 在 Xcode 的 Info → URL Types 里加一项，URL Schemes 填这个 iOS 客户端的「反向客户端 ID」（形如 `com.googleusercontent.apps.xxxx`）。
+
+### 8.5 生成 iOS 工程（不需要 Mac）
+GitHub → Actions → 「iOS project (generate + check build)」→ Run workflow。它会在 GitHub 的 Mac 机器上生成 `ios/` 工程、设置 Bundle ID、通过 Apple 登录、麦克风/语音权限说明和图标，编译检查通过后自动提交回分支。
+
+### 8.6 签名、打包、上传（需要 Mac 或云端打包服务）
+- **有 Mac**：`npm install` → `npx cap sync ios` → 用 Xcode 打开 `ios/App/App.xcodeproj` → Signing & Capabilities 选你的 Team → 菜单 Product → Archive → Distribute App → App Store Connect。
+- **没有 Mac**：用 Codemagic（有免费额度，支持 Capacitor，可以连 GitHub 仓库，填上 Apple 开发者账号后自动签名并上传 TestFlight），或者借一台 Mac 先用 Xcode 打开一次再开启 Xcode Cloud。
+
+### 8.7 提交审核前的检查
+苹果审核对订阅类 App 比较严格，下面这些 App 里都已经有了，提交时在审核备注里写清楚即可：
+- 付费墙展示价格、周期、试用条款，以及**恢复购买**、**用户协议（EULA）**、**隐私政策**链接
+- 提供 Google 登录的同时提供**通过 Apple 登录**（规则 4.8）
+- App 内可以**删除账号**（规则 5.1.1(v)）
+- 不登录也能使用基础功能；准备一个**审核用测试账号**写在审核备注里
+- 在 App Store Connect 的 App 描述里放上用户协议和隐私政策链接
 
 ## 数据同步是怎么工作的
 

@@ -17,9 +17,9 @@
 
     <h2>1. 我们收集哪些信息</h2>
     <ul>
-      <li><b>账号信息</b>：注册或登录时提供的邮箱、手机号（可选）；使用 Google 登录时，我们从 Google 获得你的邮箱地址和名字。密码经过加密哈希存储，我们无法看到明文。</li>
+      <li><b>账号信息</b>：注册或登录时提供的邮箱、手机号（可选）；使用 Google 或 Apple 登录时，我们获得你的邮箱地址（使用 Apple 时可以是隐藏的中转邮箱）和名字。密码经过加密哈希存储，我们无法看到明文。</li>
       <li><b>你创建的内容</b>：肯定语、感恩日记、显化档案、练习记录、与棉棉的对话记录、外观设置等。未登录时这些内容只保存在你的设备上；登录后会同步到我们的云端服务器，以便换手机时恢复。</li>
-      <li><b>订阅信息</b>：你的会员档位和到期时间。付款由 Google Play 处理，我们通过 RevenueCat 获知订阅状态，<b>不会接触你的银行卡信息</b>。</li>
+      <li><b>订阅信息</b>：你的会员档位和到期时间。付款由 Google Play 或 Apple App Store 处理，我们通过 RevenueCat 获知订阅状态，<b>不会接触你的银行卡信息</b>。</li>
       <li><b>使用额度</b>：每天的 AI 对话次数，用于执行免费额度。</li>
       <li><b>语音输入</b>：当你使用麦克风输入时，语音由你手机系统自带的语音识别服务（例如 Google）转成文字，Puff 只接收转写后的文字，不保存录音。</li>
       <li><b>提醒设置</b>：你选择的每日提醒时间，只保存在设备上。</li>
@@ -38,7 +38,8 @@
     <ul>
       <li><b>Cloudflare</b>：托管我们的服务器和数据库；</li>
       <li><b>OpenAI</b>：处理 AI 对话内容以生成回复（根据 OpenAI 的 API 数据政策，通过 API 提交的数据默认不用于训练其模型）；</li>
-      <li><b>Google</b>：Google 登录、Google Play 订阅结算、系统语音识别；</li>
+      <li><b>Google</b>：Google 登录、Google Play 订阅结算、安卓系统语音识别；</li>
+      <li><b>Apple</b>：通过 Apple 登录、App Store 订阅结算、iOS 系统语音识别；</li>
       <li><b>RevenueCat</b>：管理订阅状态。</li>
     </ul>
     <p>除法律要求外，我们不会向其他第三方提供你的个人信息。</p>
@@ -74,9 +75,9 @@
 
     <h2>1. What we collect</h2>
     <ul>
-      <li><b>Account information</b>: the email address or phone number (optional) you sign up with; if you use Google sign-in, we receive your email address and name from Google. Passwords are stored as salted hashes — we can't read them.</li>
+      <li><b>Account information</b>: the email address or phone number (optional) you sign up with; if you use Google or Apple sign-in, we receive your email address (with Apple this can be a private relay address) and name. Passwords are stored as salted hashes — we can't read them.</li>
       <li><b>Content you create</b>: affirmations, gratitude journal, manifestation profile, practice history, chats with Puff and appearance settings. When you're not signed in, this stays on your device only. When you sign in, it's synced to our cloud servers so you can restore it on another phone.</li>
-      <li><b>Subscription information</b>: your plan and renewal date. Payments are processed by Google Play; we learn your subscription status through RevenueCat and <b>never see your card details</b>.</li>
+      <li><b>Subscription information</b>: your plan and renewal date. Payments are processed by Google Play or the Apple App Store; we learn your subscription status through RevenueCat and <b>never see your card details</b>.</li>
       <li><b>Usage counts</b>: how many AI chats you've had today, to apply the free daily limit.</li>
       <li><b>Voice input</b>: when you use the microphone, your phone's built-in speech recognition service (e.g. Google) turns speech into text. Puff only receives the text and doesn't keep recordings.</li>
       <li><b>Reminder settings</b>: the time you choose for daily reminders, stored on your device.</li>
@@ -95,7 +96,8 @@
     <ul>
       <li><b>Cloudflare</b> — hosts our servers and database;</li>
       <li><b>OpenAI</b> — processes chat content to generate replies (under OpenAI's API data policy, data submitted via the API is not used to train its models by default);</li>
-      <li><b>Google</b> — Google sign-in, Google Play billing, system speech recognition;</li>
+      <li><b>Google</b> — Google sign-in, Google Play billing, Android speech recognition;</li>
+      <li><b>Apple</b> — Sign in with Apple, App Store billing, iOS speech recognition;</li>
       <li><b>RevenueCat</b> — subscription status.</li>
     </ul>
     <p>We don't share your personal information with anyone else unless required by law.</p>

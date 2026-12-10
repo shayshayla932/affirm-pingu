@@ -49,6 +49,7 @@
     "@capacitor/app": "^8.1.1",
     "@capacitor/cli": "^8.5.0",
     "@capacitor/core": "^8.5.0",
+    "@capacitor/ios": "^8.5.0",
     "@capacitor/local-notifications": "^8.2.1",
     "@capgo/capacitor-social-login": "~8.7.13",
     "@revenuecat/purchases-capacitor": "^15.1.0"

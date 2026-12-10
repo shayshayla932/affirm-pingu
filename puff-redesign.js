@@ -312,6 +312,8 @@
     obKeep: "收下啦",
     obAskAccount: "最后一步：登录一下，这样你的愿望、日记和档案就会安全保存在云端，换手机也不会丢。",
     obGoogle: "使用 Google 继续",
+    obApple: "通过 Apple 继续",
+    appleFailed: "Apple 登录没有成功，请再试一次",
     obEmail: "用邮箱注册",
     obLater: "先逛逛",
     obSend: "发送",
@@ -420,6 +422,8 @@
     obKeep: "Keep it",
     obAskAccount: "One last thing: sign in so your wishes, journal and profile are safely backed up — even if you switch phones.",
     obGoogle: "Continue with Google",
+    obApple: "Continue with Apple",
+    appleFailed: "Sign in with Apple didn't work — please try again",
     obEmail: "Sign up with email",
     obLater: "Look around first",
     obSend: "Send",
@@ -525,10 +529,14 @@
       return "zh";
     }
   }
+  function isIOS() {
+    try { return window.Capacitor?.getPlatform?.() === "ios"; } catch { return false; }
+  }
   function c(key, vars) {
     const L = COPY[lang()];
     let s = L[key] != null ? L[key] : COPY.zh[key];
     if (typeof s === "string" && vars) Object.entries(vars).forEach(([k, v]) => (s = s.replace(`{${k}}`, v)));
+    if (typeof s === "string" && isIOS()) s = s.replace(/in Google Play/g, "in the App Store").replace(/Google Play/g, "App Store");
     return s;
   }
   function esc(s) {
@@ -1122,6 +1130,28 @@
       if (btn) btn.disabled = false;
     }
   }
+  const APPLE_LOGO = '<svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true"><path fill="currentColor" d="M16.37 12.6c-.02-2.2 1.8-3.26 1.88-3.31-1.03-1.5-2.62-1.7-3.19-1.73-1.36-.14-2.65.8-3.34.8-.69 0-1.75-.78-2.88-.76-1.48.02-2.85.86-3.61 2.19-1.54 2.67-.39 6.62 1.11 8.79.73 1.06 1.6 2.25 2.74 2.21 1.1-.04 1.52-.71 2.85-.71 1.33 0 1.71.71 2.88.69 1.19-.02 1.94-1.08 2.66-2.15.84-1.23 1.19-2.42 1.21-2.48-.03-.01-2.32-.89-2.34-3.54zM14.2 6.13c.6-.74 1.01-1.76.9-2.78-.87.04-1.93.58-2.55 1.31-.56.65-1.05 1.69-.92 2.69.97.08 1.97-.49 2.57-1.22z"/></svg>';
+  function appleAvailable() {
+    return Boolean(window.PuffCloud?.appleAvailable?.());
+  }
+  async function appleSignIn(btn) {
+    const cloud = window.PuffCloud;
+    if (!cloud) return false;
+    if (btn) btn.disabled = true;
+    try {
+      await cloud.signInWithApple();
+      toast(c("googleOk"));
+      app()?.completeOnboarding?.();
+      app()?.closeAuth?.();
+      return true;
+    } catch (err) {
+      if (!/cancel|1001/i.test(String(err?.message || err?.code || ""))) toast(c("appleFailed"));
+      return false;
+    } finally {
+      if (btn) btn.disabled = false;
+    }
+  }
+
   function promptSignIn() {
     app()?.openAuth?.("register");
   }
@@ -1133,9 +1163,10 @@
     const title = form.querySelector(".auth-form-title");
     const wrap = document.createElement("div");
     wrap.className = "pz-auth-social";
-    wrap.innerHTML = `<button type="button" class="pz-google" id="pz-google-btn">${GOOGLE_G}<span>${esc(c("obGoogle"))}</span></button><div class="pz-or"><span>${esc(c("googleOr"))}</span></div>`;
+    wrap.innerHTML = `${appleAvailable() ? `<button type="button" class="pz-apple" id="pz-apple-btn">${APPLE_LOGO}<span>${esc(c("obApple"))}</span></button>` : ""}<button type="button" class="pz-google" id="pz-google-btn">${GOOGLE_G}<span>${esc(c("obGoogle"))}</span></button><div class="pz-or"><span>${esc(c("googleOr"))}</span></div>`;
     (title || form.firstElementChild)?.after(wrap);
     wrap.querySelector("#pz-google-btn").addEventListener("click", (e) => googleSignIn(e.currentTarget));
+    wrap.querySelector("#pz-apple-btn")?.addEventListener("click", (e) => appleSignIn(e.currentTarget));
   }
 
   /* ---------------- account: sync status, sign out, delete ---------------- */
@@ -1306,6 +1337,7 @@
       flow.classList.add("is-leaving");
       setTimeout(() => { flow.remove(); setTimeout(enforceGate, 400); }, 380);
       if (auth === "google") googleSignIn();
+      else if (auth === "apple") appleSignIn();
       else if (auth && a) a.openAuth(auth);
       else if (a) a.goHome();
     }
@@ -1384,7 +1416,8 @@
 
       await puffSays(esc(c("obAskAccount")));
       const acc = await askButtons([
-        { id: "google", html: `${GOOGLE_G}<span>${esc(c("obGoogle"))}</span>`, primary: true },
+        ...(appleAvailable() ? [{ id: "apple", html: `${APPLE_LOGO}<span>${esc(c("obApple"))}</span>`, primary: true }] : []),
+        { id: "google", html: `${GOOGLE_G}<span>${esc(c("obGoogle"))}</span>`, primary: !appleAvailable() },
         { id: "register", label: c("obEmail") },
         ...(isHard() ? [{ id: "login", label: c("obHave"), link: true }] : [{ id: "later", label: c("obLater"), link: true }]),
       ]);

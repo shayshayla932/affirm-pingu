@@ -135,7 +135,7 @@ function htmlMeta(html, keys) {
   return "";
 }
 
-const USER_COLUMNS = "id, email, phone, credits, plan_expires_at, google_sub, display_name, tier, tier_expires_at";
+const USER_COLUMNS = "id, email, phone, credits, plan_expires_at, google_sub, apple_sub, display_name, tier, tier_expires_at";
 
 function effectiveTier(user) {
   const t = String(user?.tier || "free");
@@ -180,6 +180,7 @@ function userPayload(user, env, used = 0) {
     hasEmail: Boolean(user.email),
     hasPhone: Boolean(user.phone),
     hasGoogle: Boolean(user.google_sub),
+    hasApple: Boolean(user.apple_sub),
     displayName: user.display_name || null,
     tier,
     tierExpiresAt: tier === "free" ? null : user.tier_expires_at || user.plan_expires_at || null,
@@ -212,6 +213,42 @@ async function verifyGoogleIdToken(idToken, env) {
     sub: String(info.sub),
     email: info.email && String(info.email_verified) === "true" ? String(info.email).toLowerCase() : "",
     name: info.name ? String(info.name).slice(0, 40) : "",
+  };
+}
+
+// Sign in with Apple: verify the identity token (RS256 JWT) against Apple's published keys.
+let appleKeysCache = { at: 0, keys: [] };
+async function appleKeys() {
+  if (Date.now() - appleKeysCache.at < 6 * 3600 * 1000 && appleKeysCache.keys.length) return appleKeysCache.keys;
+  const res = await fetch("https://appleid.apple.com/auth/keys");
+  if (!res.ok) return appleKeysCache.keys;
+  const data = await res.json().catch(() => null);
+  appleKeysCache = { at: Date.now(), keys: Array.isArray(data?.keys) ? data.keys : [] };
+  return appleKeysCache.keys;
+}
+
+async function verifyAppleIdToken(idToken, env) {
+  const parts = String(idToken || "").split(".");
+  if (parts.length !== 3) return null;
+  let header, payload;
+  try {
+    header = JSON.parse(new TextDecoder().decode(fromBase64Url(parts[0])));
+    payload = JSON.parse(new TextDecoder().decode(fromBase64Url(parts[1])));
+  } catch {
+    return null;
+  }
+  if (header.alg !== "RS256") return null;
+  const jwk = (await appleKeys()).find((k) => k.kid === header.kid);
+  if (!jwk) return null;
+  const key = await crypto.subtle.importKey("jwk", jwk, { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, ["verify"]);
+  const valid = await crypto.subtle.verify("RSASSA-PKCS1-v1_5", key, fromBase64Url(parts[2]), encoder.encode(`${parts[0]}.${parts[1]}`));
+  if (!valid) return null;
+  const audiences = String(env.APPLE_CLIENT_IDS || "com.shaygu.puff").split(",").map((v) => v.trim()).filter(Boolean);
+  if (payload.iss !== "https://appleid.apple.com" || !audiences.includes(payload.aud)) return null;
+  if (Number(payload.exp) * 1000 < Date.now()) return null;
+  return {
+    sub: String(payload.sub),
+    email: payload.email && String(payload.email_verified) !== "false" ? String(payload.email).toLowerCase() : "",
   };
 }
 
@@ -314,6 +351,28 @@ async function handle(request, env) {
     if (!row) {
       if (!google.email) return json({ error: "google_email_required" }, 400, origin);
       const result = await env.DB.prepare("INSERT INTO users (email, password_hash, google_sub, display_name) VALUES (?, '', ?, ?)").bind(google.email, google.sub, google.name || null).run();
+      row = { id: result.meta.last_row_id };
+    }
+    return json({ token: await signToken(row.id, env.JWT_SECRET), user: await payloadFor(env, request, row.id) }, 200, origin);
+  }
+
+  if (request.method === "POST" && url.pathname === "/v1/auth/apple") {
+    const body = await bodyOf(request);
+    const apple = await verifyAppleIdToken(String(body.idToken || ""), env);
+    if (!apple) return json({ error: "apple_token_invalid" }, 401, origin);
+    const name = String(body.name || "").trim().slice(0, 40) || null; // Apple only sends the name on first sign-in
+    let row = await env.DB.prepare("SELECT id FROM users WHERE apple_sub = ?").bind(apple.sub).first();
+    if (!row && apple.email && !apple.email.endsWith("@privaterelay.appleid.com")) {
+      row = await env.DB.prepare("SELECT id FROM users WHERE email = ?").bind(apple.email).first();
+      if (row) await env.DB.prepare("UPDATE users SET apple_sub = ?, display_name = COALESCE(display_name, ?) WHERE id = ?").bind(apple.sub, name, row.id).run();
+    }
+    if (!row) {
+      // users need an email or phone; Apple may hide the email, so fall back to a stable placeholder
+      const placeholder = `${apple.sub.replace(/[^a-zA-Z0-9.]/g, "")}@apple.puff.invalid`;
+      const email = apple.email || placeholder;
+      const taken = await env.DB.prepare("SELECT id FROM users WHERE email = ?").bind(email).first();
+      const result = await env.DB.prepare("INSERT INTO users (email, password_hash, apple_sub, display_name) VALUES (?, '', ?, ?)").bind(taken ? placeholder : email, apple.sub, name).run().catch(() => null);
+      if (!result) return json({ error: "apple_signin_failed" }, 400, origin);
       row = { id: result.meta.last_row_id };
     }
     return json({ token: await signToken(row.id, env.JWT_SECRET), user: await payloadFor(env, request, row.id) }, 200, origin);
