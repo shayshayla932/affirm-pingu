@@ -18,8 +18,8 @@
     freeDailyChats: 20,
     // Google Play product ids (create these as subscriptions; map them to RevenueCat entitlements "plus" / "pro")
     products: {
-      plus: { monthly: "puff_plus_monthly", yearly: "puff_plus_yearly" },
-      pro: { monthly: "puff_pro_monthly", yearly: "puff_pro_yearly" },
+      plus: { monthly: "puff_plus_monthly", quarterly: "puff_plus_quarterly", yearly: "puff_plus_yearly" },
+      pro: { monthly: "puff_pro_monthly", quarterly: "puff_pro_quarterly", yearly: "puff_pro_yearly" },
     },
     // Benchmarked against competitors (US App Store, Dec 2026):
     //   Stella   $9.99/mo · $59.99/yr (voice included)   Vixana  $12.99–19.99/mo · $29.99–99.99/yr
@@ -30,12 +30,12 @@
     trialYearlyOnly: true,
     prices: {
       zh: {
-        plus: { monthly: "¥25", yearly: "¥128", yearlyPerMonth: "约 ¥10.7 / 月", save: "省 57%" },
-        pro: { monthly: "¥45", yearly: "¥228", yearlyPerMonth: "约 ¥19 / 月", save: "省 58%" },
+        plus: { monthly: "¥25", quarterly: "¥58", yearly: "¥128", quarterlyPerMonth: "约 ¥19.3 / 月", yearlyPerMonth: "约 ¥10.7 / 月", saveQ: "省 23%", save: "省 57%" },
+        pro: { monthly: "¥45", quarterly: "¥108", yearly: "¥228", quarterlyPerMonth: "约 ¥36 / 月", yearlyPerMonth: "约 ¥19 / 月", saveQ: "省 20%", save: "省 58%" },
       },
       en: {
-        plus: { monthly: "$6.99", yearly: "$34.99", yearlyPerMonth: "$2.92 / month", save: "SAVE 58%" },
-        pro: { monthly: "$11.99", yearly: "$59.99", yearlyPerMonth: "$5.00 / month", save: "SAVE 58%" },
+        plus: { monthly: "$6.99", quarterly: "$16.99", yearly: "$34.99", quarterlyPerMonth: "$5.66 / month", yearlyPerMonth: "$2.92 / month", saveQ: "SAVE 19%", save: "SAVE 58%" },
+        pro: { monthly: "$11.99", quarterly: "$29.99", yearly: "$59.99", quarterlyPerMonth: "$10.00 / month", yearlyPerMonth: "$5.00 / month", saveQ: "SAVE 17%", save: "SAVE 58%" },
       },
     },
     termsUrl: "",
@@ -305,6 +305,7 @@
     payFreeNote: "免费版：每天 {n} 轮对话",
     payLimitBanner: "今天的 {n} 轮免费对话用完啦",
     payMonthly: "月付",
+    payQuarterly: "季付",
     payYearly: "年付",
     tierPlus: "Plus",
     tierPro: "Pro",
@@ -319,6 +320,7 @@
     payRenewNote: "{price}，自动续费，可随时在 Google Play 中取消。",
     perMonth: "/ 月",
     perYear: "/ 年",
+    perQuarter: "/ 季",
     paySignInFirst: "先登录一下，订阅才能绑定到你的账号～",
     // quota
     quotaLeft: "今日还剩 {n} 轮",
@@ -396,6 +398,7 @@
     payFreeNote: "Free: {n} chats a day",
     payLimitBanner: "You've used today's {n} free chats",
     payMonthly: "Monthly",
+    payQuarterly: "Quarterly",
     payYearly: "Yearly",
     tierPlus: "Plus",
     tierPro: "Pro",
@@ -410,6 +413,7 @@
     payRenewNote: "{price}, renews automatically. Cancel anytime in Google Play.",
     perMonth: "/ month",
     perYear: "/ year",
+    perQuarter: "/ quarter",
     paySignInFirst: "Please sign in first so your subscription is linked to your account.",
     quotaLeft: "{n} chats left today",
     quotaNone: "No free chats left today",
@@ -811,6 +815,7 @@
           </div>
           <div class="pz-period" role="radiogroup">
             <button type="button" data-period="monthly">${esc(c("payMonthly"))}</button>
+            <button type="button" data-period="quarterly">${esc(c("payQuarterly"))} <span class="pz-save" data-save-q></span></button>
             <button type="button" data-period="yearly">${esc(c("payYearly"))} <span class="pz-save" data-save></span></button>
           </div>
           <div class="pz-tiers">${tierCard("plus")}${tierCard("pro")}</div>
@@ -827,14 +832,15 @@
     const cta = el.querySelector(".pz-pay-cta");
     const note = el.querySelector(".pz-pay-note");
     function priceText(t) {
-      return `${P[t][period]} ${period === "yearly" ? c("perYear") : c("perMonth")}`;
+      return `${P[t][period]} ${period === "yearly" ? c("perYear") : period === "quarterly" ? c("perQuarter") : c("perMonth")}`;
     }
     function sync() {
       el.querySelectorAll(".pz-tier").forEach((b) => b.classList.toggle("is-on", b.dataset.tier === tier));
       el.querySelectorAll("[data-period]").forEach((b) => b.classList.toggle("is-on", b.dataset.period === period));
       el.querySelectorAll("[data-price]").forEach((b) => (b.textContent = P[b.dataset.price][period]));
-      el.querySelectorAll("[data-per]").forEach((b) => (b.textContent = period === "yearly" ? P[b.dataset.per].yearlyPerMonth : c("perMonth")));
+      el.querySelectorAll("[data-per]").forEach((b) => (b.textContent = period === "yearly" ? P[b.dataset.per].yearlyPerMonth : period === "quarterly" ? P[b.dataset.per].quarterlyPerMonth : c("perMonth")));
       el.querySelector("[data-save]").textContent = P[tier].save;
+      el.querySelector("[data-save-q]").textContent = P[tier].saveQ;
       const trialAllowed = !PUFF_CONFIG.trialYearlyOnly || period === "yearly";
       el.querySelector(".pz-trial-row").hidden = !trialAllowed;
       if (!trialAllowed) trial = false;

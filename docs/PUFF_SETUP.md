@@ -38,22 +38,24 @@ npx wrangler deploy
 
 ## 3. Google Play 订阅商品
 
-Play Console → 获利 → 订阅，创建 4 个商品（ID 必须和 `puff-redesign.js` 里 `PUFF_CONFIG.products` 一致）：
+Play Console → 获利 → 订阅，创建 6 个商品（ID 必须和 `puff-redesign.js` 里 `PUFF_CONFIG.products` 一致）：
 
 | 商品 ID | 档位 | 价格（美区 / 中文区） |
 |---|---|---|
 | `puff_plus_monthly` | Plus 月付 | $6.99 / ¥25 |
+| `puff_plus_quarterly` | Plus 季付 | $16.99 / ¥58 |
 | `puff_plus_yearly` | Plus 年付 | $34.99 / ¥128 |
 | `puff_pro_monthly` | Pro 月付 | $11.99 / ¥45 |
+| `puff_pro_quarterly` | Pro 季付 | $29.99 / ¥108 |
 | `puff_pro_yearly` | Pro 年付 | $59.99 / ¥228 |
 
-只给**两个年付商品**加 3 天免费试用（月付不带试用，引导用户选年付）。其他地区可以用 Play Console 的自动换算，或按当地购买力单独设置。页面上显示的价格在 `PUFF_CONFIG.prices` 里改。
+只给**两个年付商品**加 3 天免费试用（月付、季付不带试用，引导用户选年付）。其他地区可以用 Play Console 的自动换算，或按当地购买力单独设置。页面上显示的价格在 `PUFF_CONFIG.prices` 里改。
 
 ## 4. RevenueCat
 
-1. 新建项目，连接 Google Play，导入上面 4 个商品
-2. 建两个 Entitlement：`plus`（挂 Plus 两个商品 + Pro 两个商品）、`pro`（只挂 Pro 两个商品）
-3. 建一个 Offering（current），把 4 个商品放进去
+1. 新建项目，连接 Google Play，导入上面 6 个商品
+2. 建两个 Entitlement：`plus`（挂全部 6 个商品）、`pro`（只挂 Pro 的 3 个商品）
+3. 建一个 Offering（current），把 6 个商品放进去
 4. Integrations → Webhooks：URL 填 `https://<你的 worker 域名>/v1/webhooks/revenuecat`，Authorization 填第 1 步的 `REVENUECAT_WEBHOOK_SECRET`
 5. 复制 **Google Play 公共 SDK Key** 填到 `puff-cloud.js` 的 `CLOUD_CONFIG.revenueCatAndroidKey`
 6. 安装插件：

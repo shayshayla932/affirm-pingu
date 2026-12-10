@@ -1347,3 +1347,17 @@ body.puff-night .pz-pf-card textarea { background: rgba(255, 255, 255, 0.05) !im
 .pz-pf-check { color: transparent; }
 .pz-pf-card.is-filled .pz-pf-check { color: #fff; }
 .pz-trial-row[hidden] { display: none !important; }
+/* three billing periods: keep the switch compact on small phones */
+.pz-period { max-width: 100%; }
+.pz-period button { padding: 8px 12px; white-space: nowrap; }
+.pz-period button:not(.is-on) .pz-save { background: var(--pz-pink-tint); color: var(--pz-pink-deep); }
+@media (max-width: 380px) {
+  .pz-period button { padding: 8px 9px; font-size: 13px; gap: 4px; }
+  .pz-save { font-size: 9.5px; padding: 2px 5px; }
+}
+/* period switch: equal columns, badge under the label */
+.pz-period { width: 100%; display: grid; grid-template-columns: repeat(3, 1fr); border-radius: 18px; }
+.pz-period button { flex-direction: column; justify-content: center; gap: 3px; padding: 8px 4px; border-radius: 14px; min-height: 52px; font-size: 14px; }
+.pz-period button .pz-save { font-size: 10px; padding: 2px 6px; }
+.pz-period button[data-period="monthly"]::after { content: ""; height: 15px; }
+@media (max-width: 380px) { .pz-period button { padding: 8px 2px; font-size: 13px; } }
