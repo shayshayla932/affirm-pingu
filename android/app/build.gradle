@@ -16,8 +16,24 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    // Release signing comes from environment variables (set by the "Build release AAB" workflow).
+    // Never commit the keystore or its passwords.
+    signingConfigs {
+        release {
+            def ks = System.getenv("PUFF_KEYSTORE_PATH")
+            if (ks && file(ks).exists()) {
+                storeFile file(ks)
+                storePassword System.getenv("PUFF_KEYSTORE_PASSWORD")
+                keyAlias System.getenv("PUFF_KEY_ALIAS")
+                keyPassword System.getenv("PUFF_KEY_PASSWORD")
+            }
+        }
+    }
     buildTypes {
         release {
+            if (System.getenv("PUFF_KEYSTORE_PATH")) {
+                signingConfig signingConfigs.release
+            }
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
         }

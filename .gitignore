@@ -17,3 +17,8 @@ android/.idea/
 *.apk
 !download/*.apk
 *.aab
+
+# signing keys — never commit
+*.jks
+*.keystore
+keystore.base64*

@@ -72,9 +72,40 @@ App 里用户的 RevenueCat ID 是 `puff_<用户 id>`，后端靠它识别是谁
 
 Android 需要麦克风权限，插件会自动加到 AndroidManifest；首次点麦克风时会弹出授权。没装插件时，网页版会用浏览器自带的语音识别，不支持的设备会提示"暂时不支持语音输入"。
 
-## 6. 隐私政策 / 用户协议
+## 6. 正式版签名（上传 Google Play 用）
 
-把网址填到 `puff-redesign.js` 的 `PUFF_CONFIG.termsUrl` / `privacyUrl`，Play Console 的「数据安全」表单也要如实填写：会收集邮箱、日记与档案内容（用于云同步和 AI 对话）、购买记录。账号删除入口在「我的 → 账号与数据 → 删除账号」，Play 还要求一个网页版删除说明链接。
+Google Play 只接受签名过的 AAB 文件。签名密钥只需要创建一次，**一定要备份好，丢了就再也没法更新这个 App**。
+
+1. 在任意一台装了 Java 的电脑上运行（Android Studio 自带 Java；也可以用 Android Studio 菜单 Build → Generate Signed Bundle → Create new 图形界面创建）：
+   ```bash
+   keytool -genkeypair -v -keystore puff-upload.jks -alias upload -keyalg RSA -keysize 2048 -validity 10000
+   ```
+   按提示设置密码，记住它。
+2. 把文件转成一行文字：
+   - Mac / Linux：`base64 -i puff-upload.jks | tr -d '\n' > keystore.base64.txt`
+   - Windows PowerShell：`[Convert]::ToBase64String([IO.File]::ReadAllBytes("puff-upload.jks")) > keystore.base64.txt`
+3. GitHub 仓库 → Settings → Secrets and variables → Actions，添加 4 个 secret：
+   - `ANDROID_KEYSTORE_BASE64`：keystore.base64.txt 里的全部内容
+   - `ANDROID_KEYSTORE_PASSWORD`：密钥库密码
+   - `ANDROID_KEY_ALIAS`：`upload`
+   - `ANDROID_KEY_PASSWORD`：密钥密码（如果和上面一样就填一样的）
+4. Actions → 「Build release AAB (Google Play)」→ Run workflow，完成后在 Artifacts 下载 `Puff-release-aab`，上传到 Play Console。
+5. 第一次上传时，Play Console 会提示开启「Play 应用签名」，选默认即可。之后在 Play Console → 测试和发布 → 应用完整性 里，复制「应用签名密钥证书」的 **SHA-1**，填到 Google Cloud 的 Android OAuth 客户端（第 2 节）——否则正式版的 Google 登录会失败。
+
+每次上传新版本，`versionCode` 都必须比上次大：运行工作流时在 version_code 里填一个更大的数字即可（当前是 20）。
+
+## 7. 隐私政策 / 用户协议
+
+页面已经写好：`legal/privacy.html`（隐私政策）、`legal/terms.html`（用户协议）、`legal/delete-account.html`（账号删除说明），中英双语，已打包进 App。
+
+上线前你需要：
+1. 把三个页面里黄色高亮的 **[请填写你的联系邮箱]** 换成你的邮箱。
+2. 让它们有一个公开网址给 Play Console 用。最简单：GitHub 仓库 → Settings → Pages → Source 选 `Deploy from a branch`，分支选 `main`、目录 `/ (root)` → 保存。几分钟后网址是：
+   - 隐私政策：`https://shayshayla932.github.io/dreamy/legal/privacy.html`
+   - 账号删除：`https://shayshayla932.github.io/dreamy/legal/delete-account.html`
+3. 「数据安全」表单的填写答案见 `docs/store/STORE_LISTING.md`。
+
+（这些文本是按 App 实际的数据处理方式写的，但我不是律师；如果面向欧盟等地区，建议请专业人士过目。）
 
 ## 数据同步是怎么工作的
 
