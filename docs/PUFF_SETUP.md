@@ -40,14 +40,14 @@ npx wrangler deploy
 
 Play Console → 获利 → 订阅，创建 4 个商品（ID 必须和 `puff-redesign.js` 里 `PUFF_CONFIG.products` 一致）：
 
-| 商品 ID | 档位 | 建议价格（占位，可改） |
+| 商品 ID | 档位 | 价格（美区 / 中文区） |
 |---|---|---|
-| `puff_plus_monthly` | Plus 月付 | ¥28 / $7.99 |
-| `puff_plus_yearly` | Plus 年付 | ¥168 / $39.99 |
-| `puff_pro_monthly` | Pro 月付 | ¥48 / $12.99 |
-| `puff_pro_yearly` | Pro 年付 | ¥298 / $79.99 |
+| `puff_plus_monthly` | Plus 月付 | $6.99 / ¥25 |
+| `puff_plus_yearly` | Plus 年付 | $34.99 / ¥128 |
+| `puff_pro_monthly` | Pro 月付 | $11.99 / ¥45 |
+| `puff_pro_yearly` | Pro 年付 | $59.99 / ¥228 |
 
-每个商品加一个 3 天免费试用的优惠。页面上显示的价格在 `PUFF_CONFIG.prices` 里改。
+只给**两个年付商品**加 3 天免费试用（月付不带试用，引导用户选年付）。其他地区可以用 Play Console 的自动换算，或按当地购买力单独设置。页面上显示的价格在 `PUFF_CONFIG.prices` 里改。
 
 ## 4. RevenueCat
 

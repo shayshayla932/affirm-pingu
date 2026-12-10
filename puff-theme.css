@@ -1346,3 +1346,4 @@ body.puff-night .pz-pf-card textarea { background: rgba(255, 255, 255, 0.05) !im
 .pz-cf-input:focus-within { border-color: var(--pz-pink); }
 .pz-pf-check { color: transparent; }
 .pz-pf-card.is-filled .pz-pf-check { color: #fff; }
+.pz-trial-row[hidden] { display: none !important; }

@@ -5660,14 +5660,16 @@
     if (els.cloudRedeemCode) els.cloudRedeemCode.value = "";
   }
 
-  function handleChatLimit(data) {
+  function handleChatLimit(data, { quiet = false } = {}) {
     if (data?.user) applyCloudUser(data.user);
     const limitHit = data?.error === "daily_limit";
-    try { window.PuffUI?.openPaywall?.(limitHit ? "limit" : "quota"); } catch {}
+    if (!quiet) {
+      try { window.PuffUI?.openPaywall?.(limitHit ? "limit" : "quota"); } catch {}
+    }
     return new Error(limitHit ? tf("chatDailyLimit", { n: ai.cloudDailyLimit || 20 }) : t("cloudChatQuota"));
   }
 
-  async function cloudOpenaiChat(messages, { onDelta } = {}) {
+  async function cloudOpenaiChat(messages, { onDelta, kind = "" } = {}) {
     const wantStream = typeof onDelta === "function" && typeof ReadableStream !== "undefined";
     let res;
     let data = null;
@@ -5681,7 +5683,7 @@
             "x-tz-offset": String(-new Date().getTimezoneOffset()),
             Authorization: `Bearer ${String(ai.cloudToken || "").trim()}`,
           },
-          body: JSON.stringify({ messages, stream: true }),
+          body: JSON.stringify({ messages, stream: true, kind: kind || undefined }),
         });
       } catch {
         throw new Error(t("requestFailed"));
@@ -5729,10 +5731,10 @@
     } else {
       ({ res, data } = await cloudFetch("/v1/chat", {
         method: "POST",
-        body: JSON.stringify({ messages }),
+        body: JSON.stringify({ messages, kind: kind || undefined }),
       }));
     }
-    if (res.status === 402) throw handleChatLimit(data);
+    if (res.status === 402) throw handleChatLimit(data, { quiet: kind === "auto_review" });
     if (res.status === 401) {
       ai.cloudToken = "";
       saveAi();
@@ -5801,7 +5803,7 @@
     return openaiChatDirect(messages);
   }
 
-  async function askPingu(userText, { display = "" } = {}) {
+  async function askPingu(userText, { display = "", kind = "" } = {}) {
     if (chatBusy) return false;
     const content = (userText || "").trim();
     if (!content) return false;
@@ -5814,7 +5816,7 @@
       try { window.PuffUI?.promptSignIn?.(); } catch {}
       return false;
     }
-    if (cloudOutOfChats()) {
+    if (cloudOutOfChats() && kind !== "auto_review") {
       appendLocalBubble("system", tf("chatDailyLimit", { n: ai.cloudDailyLimit || 20 }));
       try { window.PuffUI?.openPaywall?.("limit"); } catch {}
       return false;
@@ -5853,7 +5855,7 @@
         if (liveBubble) liveBubble.textContent = visible;
         if (isChatNearBottom(160)) scrollChatToBottom({ smooth: false });
       };
-      const replyRaw = await pinguChatComplete(apiMessages, { onDelta });
+      const replyRaw = await pinguChatComplete(apiMessages, { onDelta, kind });
       const { cleaned, facts, affirm, affirmShort, daily, profilePatch } =
         extractMemoryUpdate(replyRaw);
       const reply = cleaned || replyRaw;
@@ -5911,7 +5913,10 @@
       .filter(Boolean)
       .join("\n");
 
-    const ok = await askPingu(prompt, { display: t(isAuto ? "chatAutoReviewLabel" : "chatReviewLabel") });
+    const ok = await askPingu(prompt, {
+      display: t(isAuto ? "chatAutoReviewLabel" : "chatReviewLabel"),
+      kind: isAuto ? "auto_review" : "",
+    });
     if (isAuto && ok) {
       ai.lastAutoAnalyzeDate = todayKey();
       saveAi();

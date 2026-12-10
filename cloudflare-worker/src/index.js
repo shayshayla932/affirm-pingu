@@ -419,14 +419,18 @@ async function handle(request, env) {
     const used = await usedToday(env, user.id, day);
     const tier = effectiveTier(user);
     const cap = tier === "free" ? freeDailyLimit(env) : paidDailyCap(env);
-    if (used >= cap) {
+    const body = await bodyOf(request);
+    // the first automatic daily review each day is free and doesn't count towards the limit
+    const autoKey = `${day}:auto`;
+    const freeAuto = body.kind === "auto_review" && (await usedToday(env, user.id, autoKey)) < 1;
+    if (!freeAuto && used >= cap) {
       return json({ error: tier === "free" ? "daily_limit" : "fair_use", user: userPayload(user, env, used) }, 402, origin);
     }
-    const body = await bodyOf(request);
     const messages = Array.isArray(body.messages) ? body.messages.slice(-48).filter((m) => ["system", "user", "assistant"].includes(m?.role) && typeof m.content === "string").map((m) => ({ role: m.role, content: m.content.slice(0, 12000) })) : [];
     if (!messages.length) return json({ error: "messages_required" }, 400, origin);
     const model = String(env.OPENAI_DEFAULT_MODEL || "gpt-4o-mini");
-    const countUsage = () => env.DB.prepare("INSERT INTO usage_daily (user_id, day, chats) VALUES (?, ?, 1) ON CONFLICT(user_id, day) DO UPDATE SET chats = chats + 1").bind(user.id, day).run();
+    const countUsage = () => env.DB.prepare("INSERT INTO usage_daily (user_id, day, chats) VALUES (?, ?, 1) ON CONFLICT(user_id, day) DO UPDATE SET chats = chats + 1").bind(user.id, freeAuto ? autoKey : day).run();
+    const usedAfter = freeAuto ? used : used + 1;
 
     if (body.stream) {
       const upstream = await fetch("https://api.openai.com/v1/chat/completions", { method: "POST", headers: { "content-type": "application/json", authorization: `Bearer ${env.OPENAI_API_KEY}` }, body: JSON.stringify({ model, temperature: 0.7, messages, stream: true }) });
@@ -435,7 +439,7 @@ async function handle(request, env) {
         return json({ error: "openai_error", message: data?.error?.message || "openai_error" }, 502, origin);
       }
       await countUsage();
-      const after = userPayload(user, env, used + 1);
+      const after = userPayload(user, env, usedAfter);
       // forward OpenAI's SSE, then append one event with the updated quota
       const { readable, writable } = new TransformStream();
       (async () => {
@@ -471,7 +475,7 @@ async function handle(request, env) {
     const content = data?.choices?.[0]?.message?.content?.trim();
     if (!content) return json({ error: "empty_model_response" }, 502, origin);
     await countUsage();
-    return json({ content, usage: data.usage || null, user: userPayload(user, env, used + 1) }, 200, origin);
+    return json({ content, usage: data.usage || null, user: userPayload(user, env, usedAfter) }, 200, origin);
   }
 
   if (request.method === "POST" && url.pathname === "/v1/admin/codes") {

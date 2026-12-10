@@ -21,14 +21,21 @@
       plus: { monthly: "puff_plus_monthly", yearly: "puff_plus_yearly" },
       pro: { monthly: "puff_pro_monthly", yearly: "puff_pro_yearly" },
     },
+    // Benchmarked against competitors (US App Store, Dec 2026):
+    //   Stella   $9.99/mo · $59.99/yr (voice included)   Vixana  $12.99–19.99/mo · $29.99–99.99/yr
+    //   FRQNCY   $39.99/mo · $300/yr
+    // Puff has a free tier, so Plus sits below Stella; Pro (with voice) matches Stella's yearly price.
+    // No weekly plan — weekly billing drives refund complaints in competitors' reviews.
+    // Free trial only on yearly plans.
+    trialYearlyOnly: true,
     prices: {
       zh: {
-        plus: { monthly: "¥28", yearly: "¥168", yearlyPerMonth: "约 ¥14 / 月", save: "省 50%" },
-        pro: { monthly: "¥48", yearly: "¥298", yearlyPerMonth: "约 ¥25 / 月", save: "省 48%" },
+        plus: { monthly: "¥25", yearly: "¥128", yearlyPerMonth: "约 ¥10.7 / 月", save: "省 57%" },
+        pro: { monthly: "¥45", yearly: "¥228", yearlyPerMonth: "约 ¥19 / 月", save: "省 58%" },
       },
       en: {
-        plus: { monthly: "$7.99", yearly: "$39.99", yearlyPerMonth: "$3.33 / month", save: "SAVE 58%" },
-        pro: { monthly: "$12.99", yearly: "$79.99", yearlyPerMonth: "$6.67 / month", save: "SAVE 49%" },
+        plus: { monthly: "$6.99", yearly: "$34.99", yearlyPerMonth: "$2.92 / month", save: "SAVE 58%" },
+        pro: { monthly: "$11.99", yearly: "$59.99", yearlyPerMonth: "$5.00 / month", save: "SAVE 58%" },
       },
     },
     termsUrl: "",
@@ -828,6 +835,9 @@
       el.querySelectorAll("[data-price]").forEach((b) => (b.textContent = P[b.dataset.price][period]));
       el.querySelectorAll("[data-per]").forEach((b) => (b.textContent = period === "yearly" ? P[b.dataset.per].yearlyPerMonth : c("perMonth")));
       el.querySelector("[data-save]").textContent = P[tier].save;
+      const trialAllowed = !PUFF_CONFIG.trialYearlyOnly || period === "yearly";
+      el.querySelector(".pz-trial-row").hidden = !trialAllowed;
+      if (!trialAllowed) trial = false;
       const sw = el.querySelector(".pz-switch");
       sw.classList.toggle("is-on", trial);
       sw.setAttribute("aria-pressed", String(trial));
@@ -842,7 +852,11 @@
     }
     el.querySelector(".pz-pay-close").addEventListener("click", close);
     el.querySelectorAll(".pz-tier").forEach((b) => b.addEventListener("click", () => { tier = b.dataset.tier; sync(); }));
-    el.querySelectorAll("[data-period]").forEach((b) => b.addEventListener("click", () => { period = b.dataset.period; sync(); }));
+    el.querySelectorAll("[data-period]").forEach((b) => b.addEventListener("click", () => {
+      period = b.dataset.period;
+      if (period === "yearly") trial = true;
+      sync();
+    }));
     el.querySelector(".pz-switch").addEventListener("click", () => { trial = !trial; sync(); });
     cta.addEventListener("click", async () => {
       cta.disabled = true;
