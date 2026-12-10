@@ -209,6 +209,10 @@
       puffName: "棉棉",
       chatPuffSub: "记得你的愿望",
       chatNeedAccount: "登录后就能和棉棉聊天啦。它会记得你的愿望，陪你每天复盘。",
+      chatReviewLabel: "✦ 帮我做一次今日复盘",
+      chatAutoReviewLabel: "✦ 今日自动复盘",
+      chatCheckLabel: "✦ 给我一些今天的建议",
+      chatDailyLimit: "今天的 {n} 轮免费对话用完啦。升级 Puff Plus 就能不限次数地聊，明天也会重新送你 {n} 轮。",
       diaryToday: "今天",
       diaryYesterday: "昨天",
       favoritesSub: "收藏视频，随时回看",
@@ -257,7 +261,7 @@
       cloudStatusNeedRedeem: "已登录，请激活兑换码",
       cloudStatusExpired: "次数或套餐已用完，请输入新兑换码",
       cloudLoginOk: "登录成功",
-      cloudRegisterOk: "注册成功，请激活兑换码",
+      cloudRegisterOk: "注册成功，欢迎来到 Puff",
       cloudRedeemOk: "兑换成功",
       cloudOrKeyMissing: "请登录 Assistant 并激活兑换码，或在「高级」里填写 API Key",
       cloudChatQuota: "这个月的免费对话用完啦，升级 Puff Plus 就能继续聊。",
@@ -696,6 +700,10 @@
       puffName: "Puff",
       chatPuffSub: "Remembers your goals",
       chatNeedAccount: "Sign in to chat with Puff. It remembers your goals and checks in with you every day.",
+      chatReviewLabel: "✦ Do a daily review with me",
+      chatAutoReviewLabel: "✦ Daily auto-review",
+      chatCheckLabel: "✦ Give me some advice for today",
+      chatDailyLimit: "You've used today's {n} free chats. Upgrade to Puff Plus for unlimited chats — or come back tomorrow for {n} more.",
       diaryToday: "Today",
       diaryYesterday: "Yesterday",
       favoritesSub: "Saved videos, always here",
@@ -744,7 +752,7 @@
       cloudStatusNeedRedeem: "Signed in — redeem a code to start",
       cloudStatusExpired: "No chats left or plan expired",
       cloudLoginOk: "Signed in",
-      cloudRegisterOk: "Registered — redeem a code",
+      cloudRegisterOk: "Welcome to Puff",
       cloudRedeemOk: "Code redeemed",
       cloudOrKeyMissing: "Sign in to Assistant and redeem a code, or add an API key under Advanced",
       cloudChatQuota: "You've used this month's free chats. Upgrade to Puff Plus to keep talking.",
@@ -2298,6 +2306,7 @@
                   (m.role === "user" || m.role === "assistant") &&
                   typeof m.content === "string"
               )
+              .map((m) => (typeof m.display === "string" && m.display ? m : { ...m, display: undefined }))
               .slice(-MAX_CHAT_MESSAGES)
           : [],
         coachMemory: memory.length ? memory.slice(-80) : [...DEFAULT_COACH_MEMORY],
@@ -5129,7 +5138,8 @@
       return;
     }
     for (const msg of ai.messages) {
-      const localizedContent = locale === "en" ? (msg.translations?.en || msg.content) : msg.content;
+      const baseContent = msg.display || msg.content;
+      const localizedContent = locale === "en" ? (msg.translations?.en || baseContent) : baseContent;
       const shown =
         msg.role === "assistant"
           ? extractMemoryUpdate(localizedContent).cleaned || localizedContent
@@ -5332,7 +5342,11 @@
   }
 
   function canUseCloudChat() {
-    return hasCloudSession() && Boolean(ai.cloudCanChat);
+    return hasCloudSession();
+  }
+
+  function cloudOutOfChats() {
+    return hasCloudSession() && ai.cloudDailyLimit != null && ai.cloudRemainingToday === 0;
   }
 
   function canUseAnyChat() {
@@ -5350,9 +5364,20 @@
     ai.cloudHasPhone = Boolean(user.hasPhone ?? user.phone);
     if (typeof user.phone === "string") ai.cloudPhone = user.phone;
     if (typeof user.phoneMasked === "string") ai.cloudPhoneMasked = user.phoneMasked;
+    if (user.id != null) ai.cloudUserId = user.id;
+    ai.cloudTier = user.tier || "free";
+    ai.cloudTierExpiresAt = user.tierExpiresAt || "";
+    ai.cloudDailyLimit = user.dailyLimit == null ? null : Number(user.dailyLimit);
+    ai.cloudRemainingToday = user.remainingToday == null ? null : Number(user.remainingToday);
+    ai.cloudHasGoogle = Boolean(user.hasGoogle);
+    if (user.displayName && !String(theme.displayName || "").trim()) {
+      theme.displayName = String(user.displayName).slice(0, 24);
+      try { saveTheme(theme); } catch {}
+    }
     saveAi();
     paintCloudStatus();
     syncAuthPageUi();
+    try { window.PuffUI?.onCloudUser?.(user); } catch {}
   }
 
   function normalizeClientPhone(raw) {
@@ -5374,6 +5399,12 @@
 
   function cloudLogout() {
     ai.cloudToken = "";
+    ai.cloudUserId = null;
+    ai.cloudTier = "free";
+    ai.cloudDailyLimit = null;
+    ai.cloudRemainingToday = null;
+    ai.cloudHasGoogle = false;
+    try { window.PuffUI?.onLogout?.(); } catch {}
     ai.cloudCanChat = false;
     ai.cloudCredits = 0;
     ai.cloudPlanExpiresAt = "";
@@ -5418,7 +5449,11 @@
 
   async function cloudFetch(path, options = {}) {
     const url = `${getCloudApiBase()}${path}`;
-    const headers = { "Content-Type": "application/json", ...(options.headers || {}) };
+    const headers = {
+      "Content-Type": "application/json",
+      "x-tz-offset": String(-new Date().getTimezoneOffset()),
+      ...(options.headers || {}),
+    };
     if (ai.cloudToken && !headers.Authorization) {
       headers.Authorization = `Bearer ${ai.cloudToken.trim()}`;
     }
@@ -5625,18 +5660,83 @@
     if (els.cloudRedeemCode) els.cloudRedeemCode.value = "";
   }
 
-  async function cloudOpenaiChat(messages) {
-    const { res, data } = await cloudFetch("/v1/chat", {
-      method: "POST",
-      body: JSON.stringify({
-        messages,
-        model: ai.model || "gpt-5.6-luna",
-      }),
-    });
-    if (res.status === 402) {
-      if (data?.user) applyCloudUser(data.user);
-      try { window.PuffUI?.openPaywall?.("quota"); } catch {}
-      throw new Error(t("cloudChatQuota"));
+  function handleChatLimit(data) {
+    if (data?.user) applyCloudUser(data.user);
+    const limitHit = data?.error === "daily_limit";
+    try { window.PuffUI?.openPaywall?.(limitHit ? "limit" : "quota"); } catch {}
+    return new Error(limitHit ? tf("chatDailyLimit", { n: ai.cloudDailyLimit || 20 }) : t("cloudChatQuota"));
+  }
+
+  async function cloudOpenaiChat(messages, { onDelta } = {}) {
+    const wantStream = typeof onDelta === "function" && typeof ReadableStream !== "undefined";
+    let res;
+    let data = null;
+    if (wantStream) {
+      const url = `${getCloudApiBase()}/v1/chat`;
+      try {
+        res = await fetch(url, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "x-tz-offset": String(-new Date().getTimezoneOffset()),
+            Authorization: `Bearer ${String(ai.cloudToken || "").trim()}`,
+          },
+          body: JSON.stringify({ messages, stream: true }),
+        });
+      } catch {
+        throw new Error(t("requestFailed"));
+      }
+      const type = res.headers.get("content-type") || "";
+      if (res.ok && type.includes("text/event-stream") && res.body) {
+        const reader = res.body.getReader();
+        const decoder = new TextDecoder();
+        let buffer = "";
+        let text = "";
+        let event = "";
+        for (;;) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          buffer += decoder.decode(value, { stream: true });
+          let idx;
+          while ((idx = buffer.indexOf("\n")) >= 0) {
+            const line = buffer.slice(0, idx).trim();
+            buffer = buffer.slice(idx + 1);
+            if (!line) { event = ""; continue; }
+            if (line.startsWith("event:")) { event = line.slice(6).trim(); continue; }
+            if (!line.startsWith("data:")) continue;
+            const payload = line.slice(5).trim();
+            if (payload === "[DONE]") continue;
+            try {
+              const json = JSON.parse(payload);
+              if (event === "puff") {
+                if (json.user) applyCloudUser(json.user);
+              } else {
+                const delta = json?.choices?.[0]?.delta?.content;
+                if (delta) {
+                  text += delta;
+                  onDelta(text);
+                }
+              }
+            } catch {
+              /* partial line */
+            }
+          }
+        }
+        if (!text.trim()) throw new Error(t("emptyModelResponse"));
+        return text.trim();
+      }
+      try { data = await res.json(); } catch { data = null; }
+    } else {
+      ({ res, data } = await cloudFetch("/v1/chat", {
+        method: "POST",
+        body: JSON.stringify({ messages }),
+      }));
+    }
+    if (res.status === 402) throw handleChatLimit(data);
+    if (res.status === 401) {
+      ai.cloudToken = "";
+      saveAi();
+      throw new Error(t("chatNeedAccount"));
     }
     if (!res.ok) {
       const msg = data?.message || data?.error || tf("requestFailedStatus", { status: res.status });
@@ -5696,15 +5796,12 @@
     return text;
   }
 
-  async function pinguChatComplete(messages) {
-    if (hasCloudSession()) {
-      if (!canUseCloudChat()) await refreshCloudEntitlement();
-      if (canUseCloudChat()) return cloudOpenaiChat(messages);
-    }
+  async function pinguChatComplete(messages, opts = {}) {
+    if (hasCloudSession()) return cloudOpenaiChat(messages, opts);
     return openaiChatDirect(messages);
   }
 
-  async function askPingu(userText) {
+  async function askPingu(userText, { display = "" } = {}) {
     if (chatBusy) return false;
     const content = (userText || "").trim();
     if (!content) return false;
@@ -5713,15 +5810,21 @@
       if (hasCloudSession()) await refreshCloudEntitlement();
     }
     if (!canUseAnyChat()) {
-      appendLocalBubble("error", t("cloudOrKeyMissing"));
+      appendLocalBubble("error", t("chatNeedAccount"));
+      try { window.PuffUI?.promptSignIn?.(); } catch {}
+      return false;
+    }
+    if (cloudOutOfChats()) {
+      appendLocalBubble("system", tf("chatDailyLimit", { n: ai.cloudDailyLimit || 20 }));
+      try { window.PuffUI?.openPaywall?.("limit"); } catch {}
       return false;
     }
 
     setChatBusy(true);
-    ai.messages.push({ role: "user", content });
+    ai.messages.push(display ? { role: "user", content, display } : { role: "user", content });
     ai.messages = ai.messages.slice(-MAX_CHAT_MESSAGES);
     saveAi();
-    appendLocalBubble("user", content);
+    appendLocalBubble("user", display || content);
 
     const pending = appendLocalBubble("assistant", t("thinking"), "pending");
 
@@ -5735,11 +5838,30 @@
         ...ai.messages.map((m) => ({ role: m.role, content: m.content })),
       ];
 
-      const replyRaw = await pinguChatComplete(apiMessages);
+      let liveBubble = null;
+      const onDelta = (soFar) => {
+        // hide memory tags like [[AFFIRM]] while streaming
+        const visible = soFar.split("[[")[0];
+        if (!liveBubble) {
+          if (pending) {
+            const pendingRow = pending.closest(".chat-row");
+            (pendingRow || pending).remove();
+          }
+          liveBubble = mountChatMessage("assistant", "", "streaming");
+          liveBubble?.classList.add("pz-streaming");
+        }
+        if (liveBubble) liveBubble.textContent = visible;
+        if (isChatNearBottom(160)) scrollChatToBottom({ smooth: false });
+      };
+      const replyRaw = await pinguChatComplete(apiMessages, { onDelta });
       const { cleaned, facts, affirm, affirmShort, daily, profilePatch } =
         extractMemoryUpdate(replyRaw);
       const reply = cleaned || replyRaw;
-      if (pending) {
+      if (liveBubble) {
+        const liveRow = liveBubble.closest(".chat-row");
+        (liveRow || liveBubble).remove();
+      }
+      if (pending && pending.isConnected) {
         const pendingRow = pending.closest(".chat-row");
         (pendingRow || pending).remove();
       }
@@ -5766,10 +5888,11 @@
       }
       return true;
     } catch (err) {
-      if (pending) {
+      if (pending && pending.isConnected) {
         const pendingRow = pending.closest(".chat-row");
         (pendingRow || pending).remove();
       }
+      els.chatMessages?.querySelectorAll(".chat-row.streaming").forEach((n) => n.remove());
       appendLocalBubble("error", err?.message || t("requestFailed"));
       return false;
     } finally {
@@ -5788,7 +5911,7 @@
       .filter(Boolean)
       .join("\n");
 
-    const ok = await askPingu(prompt);
+    const ok = await askPingu(prompt, { display: t(isAuto ? "chatAutoReviewLabel" : "chatReviewLabel") });
     if (isAuto && ok) {
       ai.lastAutoAnalyzeDate = todayKey();
       saveAi();
@@ -5804,7 +5927,7 @@
       "用 [[DAILY]] 写入今日目标与视觉化；用 [[AFFIRM_SHORT]] 写入可狂 A 的短句；长故事稿必要时用 [[AFFIRM]]。",
       "不要一味安慰；有问题就直接说。",
     ].join("\n");
-    await askPingu(prompt);
+    await askPingu(prompt, { display: t("chatCheckLabel") });
   }
 
   function showCoachMemory() {
@@ -8910,16 +9033,17 @@
       const submittedMode = authUiMode;
       const run =
         submittedMode === "register" ? cloudAuthRegisterFromForm : cloudAuthLoginFromForm;
-      setAuthStatus("正在连接登录服务器…", "pending");
+      setAuthStatus(locale === "en" ? "Connecting…" : "正在连接…", "pending");
       setAuthBusy(true);
       try {
         await run();
-        setAuthStatus(submittedMode === "register" ? "注册成功" : "登录成功", "success");
+        setAuthStatus(submittedMode === "register" ? t("cloudRegisterOk") : t("cloudLoginOk"), "success");
         showRitualToast(
           submittedMode === "register" ? t("cloudRegisterOk") : t("cloudLoginOk"),
         );
-        if (submittedMode === "register") showNameSetupStep();
-        else if (authReturnTo === "onboarding") completeOnboarding();
+        try { window.PuffUI?.onSignedIn?.(); } catch {}
+        if (submittedMode === "register" && !String(theme.displayName || "").trim()) showNameSetupStep();
+        else if (authReturnTo === "onboarding" || submittedMode === "register") completeOnboarding();
       } catch (error) {
         const message = authErrorMessage(error);
         setAuthStatus(message, "error");
@@ -9222,6 +9346,33 @@
     setStory: (text) => { if (text) { applyAffirmationUpdate(String(text)); renderActiveBubble(); renderRitualBar(); } },
     setRobotic: (text) => { if (text) { applyRoboticUpdate(String(text)); renderActiveBubble(); renderRitualBar(); } },
     getState: () => state,
+    getAi: () => ai,
+    cloudFetch: (path, opts) => cloudFetch(path, opts),
+    setSession: (token, user) => {
+      ai.cloudToken = String(token || "");
+      saveAi();
+      applyCloudUser(user);
+    },
+    logout: () => cloudLogout(),
+    refreshEntitlement: () => refreshCloudEntitlement(),
+    closeAuth: () => { if (els.pageAuth) els.pageAuth.hidden = true; goHome(); },
+    openProfile: () => document.getElementById("goto-profile")?.click(),
+    updateCoachProfile: (patch = {}) => {
+      const cur = { ...(ai.coachProfile || DEFAULT_COACH_PROFILE) };
+      for (const [k, v] of Object.entries(patch)) {
+        const val = String(v || "").trim();
+        if (!val || !(k in DEFAULT_COACH_PROFILE)) continue;
+        if (!String(cur[k] || "").trim()) cur[k] = val;
+        else if (k === "notes" && !String(cur[k]).includes(val)) cur[k] = `${cur[k]}\n${val}`;
+      }
+      ai.coachProfile = cur;
+      saveAi();
+      fillProfileForm(cur);
+    },
+    removeCoachMemory: (item) => {
+      ai.coachMemory = (ai.coachMemory || []).filter((m) => m !== item);
+      saveAi();
+    },
     shouldOnboard: () => shouldShowOnboarding(),
   };
 

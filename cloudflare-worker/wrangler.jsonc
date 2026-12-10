@@ -13,6 +13,9 @@
   ],
   "vars": {
     "OPENAI_DEFAULT_MODEL": "gpt-4o-mini",
-    "CORS_ORIGINS": "*"
+    "CORS_ORIGINS": "*",
+    "FREE_DAILY_CHATS": "20",
+    "PAID_DAILY_CAP": "300",
+    "GOOGLE_CLIENT_IDS": "REPLACE_WITH_WEB_CLIENT_ID.apps.googleusercontent.com,REPLACE_WITH_ANDROID_CLIENT_ID.apps.googleusercontent.com"
   }
 }
