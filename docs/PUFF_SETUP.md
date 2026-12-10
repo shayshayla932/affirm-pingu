@@ -66,7 +66,16 @@ Play Console → 获利 → 订阅，创建 6 个商品（ID 必须和 `puff-red
 
 App 里用户的 RevenueCat ID 是 `puff_<用户 id>`，后端靠它识别是谁付了钱。
 
-## 5. 隐私政策 / 用户协议
+## 5. 语音输入（对话页麦克风按钮）
+
+```bash
+npm install @capacitor-community/speech-recognition
+npx cap sync android
+```
+
+Android 需要麦克风权限，插件会自动加到 AndroidManifest；首次点麦克风时会弹出授权。没装插件时，网页版会用浏览器自带的语音识别，不支持的设备会提示"暂时不支持语音输入"。
+
+## 6. 隐私政策 / 用户协议
 
 把网址填到 `puff-redesign.js` 的 `PUFF_CONFIG.termsUrl` / `privacyUrl`，Play Console 的「数据安全」表单也要如实填写：会收集邮箱、日记与档案内容（用于云同步和 AI 对话）、购买记录。账号删除入口在「我的 → 账号与数据 → 删除账号」，Play 还要求一个网页版删除说明链接。
 

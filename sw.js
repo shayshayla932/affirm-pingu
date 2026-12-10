@@ -1,4 +1,4 @@
-const CACHE = "affirm-pingu-v106-puff2";
+const CACHE = "affirm-pingu-v106-puff3";
 const ASSETS = [
   "./",
   "./index.html",

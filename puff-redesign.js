@@ -269,6 +269,18 @@
 
   /* ---------------- copy (v2 additions) ---------------- */
   Object.assign(COPY.zh, {
+    sgLabel: "✦ 棉棉帮你写好了一句",
+    sgSave: "存为今日肯定语",
+    sgSaved: "已存好 ✓",
+    sgAnother: "换一句",
+    sgAnotherAsk: "换一句类似的肯定语，更贴近我现在的状态",
+    sgAnotherShow: "换一句",
+    sgToast: "已存为今日肯定语，首页的练习会用这一句",
+    quick: ["今天有点焦虑", "帮我改写肯定语", "回顾这一周", "我做到了一件小事"],
+    micStart: "开始语音输入",
+    micListening: "正在听…再点一下结束",
+    micUnsupported: "这台设备暂时不支持语音输入",
+    micDenied: "需要麦克风权限才能语音输入",
     // onboarding chat
     obHi1: "嗨，我是棉棉 ☁️",
     obHi2: "我会陪你把想要的生活，一点点练成每天的小习惯。",
@@ -364,6 +376,18 @@
     },
   });
   Object.assign(COPY.en, {
+    sgLabel: "✦ Puff wrote this for you",
+    sgSave: "Save as today's affirmation",
+    sgSaved: "Saved ✓",
+    sgAnother: "Try another",
+    sgAnotherAsk: "Give me another affirmation like that, closer to how I feel right now",
+    sgAnotherShow: "Try another",
+    sgToast: "Saved — today's practice will use this line",
+    quick: ["I'm a bit anxious today", "Rewrite my affirmation", "Review my week", "I did a small thing today"],
+    micStart: "Start voice input",
+    micListening: "Listening… tap again to stop",
+    micUnsupported: "Voice input isn't available on this device yet",
+    micDenied: "Microphone permission is needed for voice input",
     obHi1: "Hi, I'm Puff ☁️",
     obHi2: "I'll help you turn the life you want into a small daily ritual.",
     obStart: "Sounds good",
@@ -737,6 +761,132 @@
     }).observe(box, { childList: true });
     const av = document.getElementById("chat-puff-avatar");
     if (av) av.innerHTML = puffSVG();
+  }
+
+
+  /* ---------------- chat: suggestion card, quick replies, voice input ---------------- */
+  function guessSuggestion(bubble, raw) {
+    // fallback when the model didn't use [[SUGGEST]]: a short bold or quoted first-person line
+    const strong = bubble ? [...bubble.querySelectorAll("strong, b")].map((n) => n.textContent.trim()) : [];
+    const quoted = [...String(raw || "").matchAll(/[“"「]([^”"」\n]{4,40})[”"」]/g)].map((m) => m[1].trim());
+    const pick = [...strong, ...quoted].find((t) => t.length >= 4 && t.length <= 40 && /(我|I |I'm|My |my )/.test(t));
+    return pick || "";
+  }
+  function attachSuggest(bubble, suggest, raw, { history = false } = {}) {
+    if (!bubble) return;
+    const row = bubble.closest(".chat-row") || bubble;
+    if (row.nextElementSibling?.classList?.contains("pz-suggest")) return;
+    let text = String(suggest || "").trim();
+    if (!text && /肯定语|affirmation/i.test(String(raw || ""))) text = guessSuggestion(bubble, raw);
+    if (!text) return;
+    const current = String(app()?.getState?.()?.roboticAffirmation || "").trim();
+    const saved = current === text;
+    const card = document.createElement("div");
+    card.className = "pz-suggest";
+    card.innerHTML = `<small>${esc(c("sgLabel"))}</small><b>${esc(lang() === "en" ? `“${text}”` : `「${text}」`)}</b><div class="pz-suggest-btns"><button type="button" class="pz-sg-save${saved ? " is-done" : ""}" ${saved ? "disabled" : ""}>${esc(saved ? c("sgSaved") : c("sgSave"))}</button>${history ? "" : `<button type="button" class="pz-sg-more">${esc(c("sgAnother"))}</button>`}</div>`;
+    row.after(card);
+    card.querySelector(".pz-sg-save").addEventListener("click", (e) => {
+      app()?.setRobotic?.(text);
+      e.currentTarget.textContent = c("sgSaved");
+      e.currentTarget.classList.add("is-done");
+      e.currentTarget.disabled = true;
+      toast(c("sgToast"));
+      syncWidget();
+      try { navigator.vibrate?.(12); } catch {}
+    });
+    card.querySelector(".pz-sg-more")?.addEventListener("click", (e) => {
+      if (app()?.isChatBusy?.()) return;
+      e.currentTarget.remove();
+      app()?.ask?.(c("sgAnotherAsk"), { display: c("sgAnotherShow") });
+    });
+  }
+
+  function enhanceComposer() {
+    const form = document.getElementById("chat-form");
+    const shell = form?.querySelector(".chat-input-shell");
+    const input = document.getElementById("chat-input");
+    if (!form || !shell || !input || form.dataset.pz) return;
+    form.dataset.pz = "1";
+    // quick replies
+    const quick = document.createElement("div");
+    quick.className = "pz-quick";
+    const paintQuick = () => {
+      quick.innerHTML = c("quick").map((q) => `<button type="button" class="pz-quick-chip">${esc(q)}</button>`).join("");
+      quick.querySelectorAll(".pz-quick-chip").forEach((b) => b.addEventListener("click", () => {
+        if (app()?.isChatBusy?.()) return;
+        quick.scrollTo({ left: 0, behavior: "smooth" });
+        app()?.ask?.(b.textContent);
+      }));
+    };
+    paintQuick();
+    form.insertBefore(quick, shell);
+    const syncQuick = () => quick.classList.toggle("is-hidden", !!input.value.trim() || document.activeElement === input);
+    input.addEventListener("input", syncQuick);
+    input.addEventListener("focus", syncQuick);
+    input.addEventListener("blur", () => setTimeout(syncQuick, 150));
+    // mic
+    const mic = document.createElement("button");
+    mic.type = "button";
+    mic.className = "pz-mic";
+    mic.setAttribute("aria-label", c("micStart"));
+    mic.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+    const send = shell.querySelector(".chat-send");
+    shell.insertBefore(mic, send);
+    let listening = false;
+    let stopFn = null;
+    let base = "";
+    const setText = (t) => {
+      input.value = (base ? base + (lang() === "en" ? " " : "") : "") + t;
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+    };
+    const finish = () => {
+      listening = false;
+      mic.classList.remove("is-on");
+      mic.setAttribute("aria-label", c("micStart"));
+      stopFn = null;
+      syncQuick();
+    };
+    mic.addEventListener("click", async () => {
+      if (listening) { try { await stopFn?.(); } catch {} finish(); return; }
+      base = input.value.trim();
+      const langCode = lang() === "en" ? "en-US" : "zh-CN";
+      const SR = window.Capacitor?.Plugins?.SpeechRecognition; // @capacitor-community/speech-recognition
+      try {
+        if (SR && window.Capacitor?.isNativePlatform?.()) {
+          const avail = await SR.available();
+          if (!avail?.available) { toast(c("micUnsupported")); return; }
+          const perm = await SR.requestPermissions();
+          if (perm && perm.speechRecognition && perm.speechRecognition !== "granted") { toast(c("micDenied")); return; }
+          const handle = await SR.addListener("partialResults", (d) => { if (d?.matches?.[0]) setText(d.matches[0]); });
+          listening = true;
+          mic.classList.add("is-on");
+          mic.setAttribute("aria-label", c("micListening"));
+          stopFn = async () => { await SR.stop(); handle?.remove?.(); };
+          SR.start({ language: langCode, partialResults: true, popup: false, maxResults: 1 })
+            .then((r) => { if (r?.matches?.[0]) setText(r.matches[0]); })
+            .catch(() => {})
+            .finally(() => { if (listening) { handle?.remove?.(); finish(); } });
+          return;
+        }
+        const WebSR = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (!WebSR) { toast(c("micUnsupported")); return; }
+        const rec = new WebSR();
+        rec.lang = langCode;
+        rec.interimResults = true;
+        rec.continuous = true;
+        rec.onresult = (ev) => setText([...ev.results].map((r) => r[0].transcript).join(""));
+        rec.onerror = (ev) => { if (ev?.error === "not-allowed") toast(c("micDenied")); finish(); };
+        rec.onend = finish;
+        listening = true;
+        mic.classList.add("is-on");
+        mic.setAttribute("aria-label", c("micListening"));
+        stopFn = async () => rec.stop();
+        rec.start();
+      } catch {
+        toast(c("micUnsupported"));
+        finish();
+      }
+    });
   }
 
   /* ---------------- reminders ---------------- */
@@ -1393,6 +1543,7 @@
     watchUserCenter();
     watchProfile();
     enhanceAuthPage();
+    enhanceComposer();
     renderHomeHead();
     window.PuffCloud?.onStatus?.(() => {
       const t = document.querySelector(".pz-sync-text");
@@ -1414,6 +1565,7 @@
     openPaywall,
     promptSignIn,
     googleSignIn,
+    attachSuggest,
     onCloudUser: () => { paintQuota(); if (!document.getElementById("page-user-center")?.hidden) enhanceUserCenter(); window.PuffCloud?.billingLogin?.(); },
     onSignedIn: () => { window.PuffCloud?.afterSignIn?.(); window.PuffCloud?.startAutoSync?.(); paintQuota(); },
     onLogout: () => { paintQuota(); },

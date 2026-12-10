@@ -43,6 +43,7 @@
   const COACH_MD_URL = "./coach/manifestation-coach.md";
   const MEMORY_BLOCK_RE = /\[\[MEMORY\]\]([\s\S]*?)\[\[\/MEMORY\]\]/gi;
   const AFFIRM_BLOCK_RE = /\[\[AFFIRM\]\]([\s\S]*?)\[\[\/AFFIRM\]\]/gi;
+  const SUGGEST_BLOCK_RE = /\[\[SUGGEST\]\]([\s\S]*?)\[\[\/SUGGEST\]\]/gi;
   const AFFIRM_SHORT_BLOCK_RE =
     /\[\[(?:AFFIRM_SHORT|ROBOTIC)\]\]([\s\S]*?)\[\[\/(?:AFFIRM_SHORT|ROBOTIC)\]\]/gi;
   const DAILY_BLOCK_RE = /\[\[DAILY\]\]([\s\S]*?)\[\[\/DAILY\]\]/gi;
@@ -3005,7 +3006,13 @@
     let affirmShort = "";
     let daily = null;
     let profilePatch = null;
+    let suggest = "";
     let cleaned = String(raw || "");
+    cleaned = cleaned.replace(SUGGEST_BLOCK_RE, (_, body) => {
+      const text = String(body || "").trim().replace(/^["“「]|["”」]$/g, "");
+      if (text && !suggest) suggest = text;
+      return text ? (locale === "en" ? `“${text}”` : `「${text}」`) : "";
+    });
     cleaned = cleaned.replace(MEMORY_BLOCK_RE, (_, body) => {
       String(body)
         .split("\n")
@@ -3046,7 +3053,8 @@
       if (section && section.length <= 220) affirmShort = section;
     }
 
-    return { cleaned, facts, affirm, affirmShort, daily, profilePatch };
+    return {
+      suggest, cleaned, facts, affirm, affirmShort, daily, profilePatch };
   }
 
   function applyDailyPlanUpdate(patch) {
@@ -4930,7 +4938,8 @@
         : "用中文回复。先定位问题，再给机制解释与可执行步骤。",
       "完整复盘用手册中的【定位】【机制】【今日目标】【肯定语】【视觉化】【若崩了】结构。",
       "学到耐久新细节时：结构化字段用 [[PROFILE]]（goal/oldStory/effectiveAffirms/crashPatterns/boundaries/notes），零散事实用 [[MEMORY]]。",
-      "故事稿用 [[AFFIRM]]...[[/AFFIRM]]；机械 A 短句用 [[AFFIRM_SHORT]]...[[/AFFIRM_SHORT]]。",
+      "故事稿用 [[AFFIRM]]...[[/AFFIRM]]；机械 A 短句用 [[AFFIRM_SHORT]]...[[/AFFIRM_SHORT]]（只在用户明确要求替换、或做完整复盘时使用）。",
+      "日常聊天里，当你给出一句用户可以直接拿去练习的肯定语时，用 [[SUGGEST]]这句话[[/SUGGEST]] 包起来（每条回复最多一句，20 字左右，第一人称）。界面会显示「存为今日肯定语」按钮，由用户决定是否采用。",
       "给出今日目标时追加 [[DAILY]]goals: ...\\nvisual: ...[[/DAILY]]，会写入首页「今日仪式」。",
       "不要编造用户没说过的事实；尊重用户自己声明的终点目标，同时坚持稳 SC。档案为空时先问清目标再给肯定语。",
       "",
@@ -5088,6 +5097,30 @@
     return wrap;
   }
 
+  let lastDividerAt = 0;
+
+  function formatChatTime(at) {
+    const d = new Date(at);
+    const now = new Date();
+    const hm = `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+    const dayDiff = Math.round((new Date(now.toDateString()) - new Date(d.toDateString())) / 86400000);
+    if (dayDiff === 0) return locale === "en" ? `Today ${hm}` : `今天 ${hm}`;
+    if (dayDiff === 1) return locale === "en" ? `Yesterday ${hm}` : `昨天 ${hm}`;
+    return locale === "en"
+      ? `${d.toLocaleDateString("en-US", { month: "short", day: "numeric" })} ${hm}`
+      : `${d.getMonth() + 1}月${d.getDate()}日 ${hm}`;
+  }
+
+  function maybeTimeDivider(at) {
+    if (!els.chatMessages || !at) return;
+    if (lastDividerAt && at - lastDividerAt < 30 * 60000 && new Date(at).toDateString() === new Date(lastDividerAt).toDateString()) return;
+    lastDividerAt = at;
+    const div = document.createElement("div");
+    div.className = "chat-time-divider";
+    div.textContent = formatChatTime(at);
+    els.chatMessages.appendChild(div);
+  }
+
   function mountChatMessage(role, content, extraClass = "") {
     if (!els.chatMessages) return null;
     const bubble = document.createElement("div");
@@ -5134,6 +5167,7 @@
     if (!els.chatMessages) return;
     const prevTop = els.chatMessages.scrollTop;
     els.chatMessages.innerHTML = "";
+    lastDividerAt = 0;
     if (!ai.messages.length) {
       const empty = document.createElement("div");
       empty.className = "chat-bubble system puff-empty";
@@ -5151,7 +5185,11 @@
         msg.role === "assistant"
           ? extractMemoryUpdate(localizedContent).cleaned || localizedContent
           : localizedContent;
-      mountChatMessage(msg.role, shown);
+      maybeTimeDivider(msg.at);
+      const bubble = mountChatMessage(msg.role, shown);
+      if (msg.role === "assistant") {
+        try { window.PuffUI?.attachSuggest?.(bubble, msg.suggest, shown, { history: true }); } catch {}
+      }
     }
     if (stickToBottom) {
       els.chatMessages.scrollTop = els.chatMessages.scrollHeight;
@@ -5279,6 +5317,7 @@
     if (!els.chatMessages) return null;
     const empty = els.chatMessages.querySelector(".chat-bubble.system");
     if (empty) empty.remove();
+    if ((role === "user" || role === "assistant") && !extraClass) maybeTimeDivider(Date.now());
     const bubble = mountChatMessage(role, content, extraClass);
     updateChatJumpBottom();
     return bubble;
@@ -5830,7 +5869,9 @@
     }
 
     setChatBusy(true);
-    ai.messages.push(display ? { role: "user", content, display } : { role: "user", content });
+    const userMsg = { role: "user", content, at: Date.now() };
+    if (display) userMsg.display = display;
+    ai.messages.push(userMsg);
     ai.messages = ai.messages.slice(-MAX_CHAT_MESSAGES);
     saveAi();
     appendLocalBubble("user", display || content);
@@ -5863,7 +5904,7 @@
         if (isChatNearBottom(160)) scrollChatToBottom({ smooth: false });
       };
       const replyRaw = await pinguChatComplete(apiMessages, { onDelta, kind });
-      const { cleaned, facts, affirm, affirmShort, daily, profilePatch } =
+      const { cleaned, facts, affirm, affirmShort, daily, profilePatch, suggest } =
         extractMemoryUpdate(replyRaw);
       const reply = cleaned || replyRaw;
       if (liveBubble) {
@@ -5874,10 +5915,13 @@
         const pendingRow = pending.closest(".chat-row");
         (pendingRow || pending).remove();
       }
-      ai.messages.push({ role: "assistant", content: reply });
+      const replyMsg = { role: "assistant", content: reply, at: Date.now() };
+      if (suggest) replyMsg.suggest = suggest;
+      ai.messages.push(replyMsg);
       ai.messages = ai.messages.slice(-MAX_CHAT_MESSAGES);
       saveAi();
-      appendLocalBubble("assistant", reply);
+      const replyBubble = appendLocalBubble("assistant", reply);
+      try { window.PuffUI?.attachSuggest?.(replyBubble, suggest, reply); } catch {}
       const profileChanged = applyProfilePatch(profilePatch);
       const added = mergeCoachMemory(facts);
       if (profileChanged > 0) {
@@ -9381,6 +9425,8 @@
       saveAi();
       fillProfileForm(cur);
     },
+    ask: (text, opts = {}) => askPingu(text, opts),
+    isChatBusy: () => chatBusy,
     removeCoachMemory: (item) => {
       ai.coachMemory = (ai.coachMemory || []).filter((m) => m !== item);
       saveAi();
