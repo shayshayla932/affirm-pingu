@@ -3,22 +3,18 @@
   const AI_STORAGE_KEY = "affirm-pingu-ai-v1";
   const THEME_STORAGE_KEY = "affirm-pingu-theme-v1";
   const LEGACY_KEYS = ["affirm-pingu-data-v2", "affirm-pingu-data-v1"];
-  const DEFAULT_HOME_BG = "assets/sky-home.png";
+  const DEFAULT_HOME_BG = ""; // live starry sky is drawn by puff-theme.css
   const LEGACY_DEFAULT_CHAT_BG = "assets/450-20170130161150300883.jpg";
   const DEFAULT_CHAT_BG = "";
   const DEFAULT_HOME_COLOR = "#C8E4F8";
   const DEFAULT_CHAT_COLOR = "#ffffff";
-  const DEFAULT_PINGU = "assets/curly-cat-animated.gif";
+  const DEFAULT_PINGU = "assets/puff/puff-default.png";
   const LEGACY_PINGU = "assets/pingu-sprite.png";
   const LEGACY_NUNU_PNG = "assets/buddy-nunu.png";
   const LOCALE_STORAGE_KEY = "affirm-pingu-locale-v1";
   const DIARY_STORAGE_KEY = "affirm-pingu-diary-v1";
   const PINGU_PRESETS = [
-    { id: "nunu", labelKey: "presetNunu", src: "assets/curly-cat-animated.gif" },
-    { id: "pingu", labelKey: "presetPingu", src: "assets/pingu-wave-blink.gif" },
-    { id: "jishibao", labelKey: "presetJishibao", src: "assets/chiwawa.png" },
-    { id: "xuebi-idle", labelKey: "presetXuebiIdle", src: "assets/xuebi1.png" },
-    { id: "xuebi-cast", labelKey: "presetXuebiCast", src: "assets/xuebi2.png" },
+    { id: "puff", labelKey: "presetNunu", src: "assets/puff/puff-default.png" },
   ];
   const PINGU_PRESET_SRCS = new Set([
     ...PINGU_PRESETS.map((p) => p.src),
@@ -86,7 +82,7 @@
       presetXuebiIdle: "雪碧发呆",
       presetXuebiCast: "雪碧施法",
       presetCustom: "自定义",
-      presetNunu: "Nunu",
+      presetNunu: "Puff",
       navHome: "首页",
       navDiary: "感恩日记",
       navFavorites: "收藏",
@@ -578,7 +574,7 @@
       presetXuebiIdle: "Xuebi idle",
       presetXuebiCast: "Xuebi cast",
       presetCustom: "Custom",
-      presetNunu: "Nunu",
+      presetNunu: "Puff",
       navHome: "Home",
       navDiary: "Journal",
       navFavorites: "Favorites",
@@ -5067,7 +5063,7 @@
     return out.join("");
   }
 
-  const CHAT_AVATAR_SRC = "assets/pingu-wave-blink.gif";
+  const CHAT_AVATAR_SRC = "assets/puff/puff-default.png";
 
   function fillChatBubble(bubble, content, { markdown = false } = {}) {
     if (!bubble) return;

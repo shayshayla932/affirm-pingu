@@ -1,13 +1,13 @@
 {
-  "name": "Affirm Pingu",
-  "short_name": "AffirmPingu",
-  "description": "像素企鹅肯定语计数器",
+  "name": "Puff",
+  "short_name": "Puff",
+  "description": "棉棉陪你每天显化：肯定语练习、感恩日记与 AI 陪伴",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#C8E4F8",
-  "theme_color": "#C8E4F8",
+  "background_color": "#FBF7F2",
+  "theme_color": "#FBF7F2",
   "lang": "zh-CN",
   "icons": [
     {
