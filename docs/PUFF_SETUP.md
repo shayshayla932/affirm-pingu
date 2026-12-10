@@ -1,5 +1,7 @@
 # Puff 上线配置清单（登录 / 云同步 / 订阅）
 
+> 所有原生插件（本地提醒、语音输入、Google 登录、RevenueCat）都已写进 `package.json`，GitHub Actions 打包时会自动安装并编译进 APK。用户下载 App 后什么都不用装。
+
 代码已经写好，下面这些需要你在各个后台完成（每一步只做一次）。
 
 ## 1. 部署后端（Cloudflare Worker）
@@ -29,12 +31,7 @@ npx wrangler deploy
    - 类型 **Android** → 包名 `com.shaygu.affirmpingu`，SHA-1 填你**发布签名**的指纹（Play Console → 应用完整性 → 应用签名密钥证书；本地调试包再加一个 debug 指纹）
 2. 把 Web Client ID 填到 `puff-cloud.js` 顶部 `CLOUD_CONFIG.googleWebClientId`
 3. 两个 Client ID 都填到 `wrangler.jsonc` 的 `GOOGLE_CLIENT_IDS`
-4. 安装原生插件：
-   ```bash
-   npm install @capgo/capacitor-social-login
-   npx cap sync android
-   ```
-   （网页版不需要插件，会自动用 Google Identity Services。）
+4. 原生插件 `@capgo/capacitor-social-login`（8.7.x，对应 Capacitor 8）已经写在 `package.json` 里，打包时自动安装，不用手动操作。
 
 ## 3. Google Play 订阅商品
 
@@ -58,20 +55,13 @@ Play Console → 获利 → 订阅，创建 6 个商品（ID 必须和 `puff-red
 3. 建一个 Offering（current），把 6 个商品放进去
 4. Integrations → Webhooks：URL 填 `https://<你的 worker 域名>/v1/webhooks/revenuecat`，Authorization 填第 1 步的 `REVENUECAT_WEBHOOK_SECRET`
 5. 复制 **Google Play 公共 SDK Key** 填到 `puff-cloud.js` 的 `CLOUD_CONFIG.revenueCatAndroidKey`
-6. 安装插件：
-   ```bash
-   npm install @revenuecat/purchases-capacitor
-   npx cap sync android
-   ```
+6. 插件 `@revenuecat/purchases-capacitor`（15.x）已经写在 `package.json` 里，打包时自动安装。
 
 App 里用户的 RevenueCat ID 是 `puff_<用户 id>`，后端靠它识别是谁付了钱。
 
 ## 5. 语音输入（对话页麦克风按钮）
 
-```bash
-npm install @capacitor-community/speech-recognition
-npx cap sync android
-```
+插件 `@capacitor-community/speech-recognition`（8.0.x）已经写在 `package.json` 里，打包时自动安装。
 
 Android 需要麦克风权限，插件会自动加到 AndroidManifest；首次点麦克风时会弹出授权。没装插件时，网页版会用浏览器自带的语音识别，不支持的设备会提示"暂时不支持语音输入"。
 

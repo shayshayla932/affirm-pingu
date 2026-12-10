@@ -327,7 +327,7 @@
   async function googleIdToken() {
     const plugin = socialPlugin();
     if (plugin && isNative()) {
-      await plugin.initialize({ google: { webClientId: CLOUD_CONFIG.googleWebClientId } });
+      await plugin.initialize({ google: { webClientId: CLOUD_CONFIG.googleWebClientId, skipAuthOnlyAuthorizationAfterSignIn: true } });
       const res = await plugin.login({ provider: "google", options: { scopes: ["email", "profile"] } });
       const token = res?.result?.idToken || res?.idToken || res?.result?.credential?.idToken;
       if (!token) throw new Error("google_no_token");
