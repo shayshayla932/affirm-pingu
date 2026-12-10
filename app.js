@@ -38,7 +38,7 @@
     const base = typeof value === "string" ? value.trim().replace(/\/+$/, "") : "";
     return !base || LEGACY_LOCAL_CLOUD_APIS.has(base) ? DEFAULT_CLOUD_API : base;
   }
-  const APP_VERSION = "1.3.5";
+  const APP_VERSION = "2.0.0";
   const MAX_CHAT_MESSAGES = 40;
   const COACH_MD_URL = "./coach/manifestation-coach.md";
   const MEMORY_BLOCK_RE = /\[\[MEMORY\]\]([\s\S]*?)\[\[\/MEMORY\]\]/gi;
@@ -1326,9 +1326,9 @@
     "当前密码": "Current password", "新密码（至少 8 位）": "New password (8+ characters)", "确认新密码": "Confirm new password",
     "保存密码": "Save password", "下载本机聊天记录": "Download local chat history", "导出为可阅读的文本文件": "Export as a readable text file",
     "清除缓存": "Clear cache", "不会删除账号与本机记录": "Your account and local records will remain",
-    "退出登录": "Sign out", "本机记录仍会保留": "Local records will remain", "版本 1.3.5": "Version 1.3.5",
+    "退出登录": "Sign out", "本机记录仍会保留": "Local records will remain", "版本 2.0.0": "Version 2.0.0",
     "专注于每日肯定、显化记录与陪伴式对话。": "Built for daily affirmations, manifestation journaling, and supportive conversations.",
-    "本次更新：优化账号资料同步，新增默认背景恢复，并精简设置选项。": "This update improves account syncing, restores default backgrounds, and simplifies settings.",
+    "本次更新：全新亮色星空界面、棉棉陪你对话式引导、显化档案改版、Google 登录与云同步、每日提醒和桌面小组件。": "This update: a brand-new starry look, a chat-style welcome with Puff, a redesigned Manifestation profile, Google sign-in with cloud sync, daily reminders and a home-screen widget.",
     "我要怎么称呼你？": "What should I call you?", "你的名字": "Your name", "密码": "Password", "确认密码": "Confirm password",
     "返回全部": "All folders", "修改分类名称": "Rename folder", "保存修改": "Save changes",
     "分类名称不能为空": "Folder name can't be empty", "已经有同名文件夹了": "A folder with that name already exists",

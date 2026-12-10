@@ -3,8 +3,8 @@
     <string name="app_name">Puff</string>
     <string name="lite_app_name">Puff 快捷</string>
     <string name="title_activity_main">Puff</string>
-    <string name="package_name">com.shaygu.affirmpingu</string>
-    <string name="custom_url_scheme">com.shaygu.affirmpingu</string>
+    <string name="package_name">com.shaygu.puff</string>
+    <string name="custom_url_scheme">com.shaygu.puff</string>
     <string name="widget_name">Puff 每日肯定语</string>
     <string name="widget_description">在主屏幕看到今天的肯定语，点一下棉棉就能计数</string>
     <string name="widget_puff_desc">点一下棉棉计数</string>

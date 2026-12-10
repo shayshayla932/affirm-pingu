@@ -1,4 +1,4 @@
-package com.shaygu.affirmpingu;
+package com.shaygu.puff;
 
 import android.app.Activity;
 import android.content.ComponentName;

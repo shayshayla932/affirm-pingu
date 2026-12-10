@@ -35,7 +35,7 @@ npx wrangler deploy
 
 1. Google Cloud Console → APIs & Services → Credentials → Create OAuth client ID：
    - 类型 **Web application** → 得到 Web Client ID
-   - 类型 **Android** → 包名 `com.shaygu.affirmpingu`，SHA-1 填你**发布签名**的指纹（Play Console → 应用完整性 → 应用签名密钥证书；本地调试包再加一个 debug 指纹）
+   - 类型 **Android** → 包名 `com.shaygu.puff`，SHA-1 填你**发布签名**的指纹（Play Console → 应用完整性 → 应用签名密钥证书；本地调试包再加一个 debug 指纹）
 2. 把 Web Client ID 填到 `puff-cloud.js` 顶部 `CLOUD_CONFIG.googleWebClientId`
 3. 两个 Client ID 用逗号连起来，填到 GitHub 的 `GOOGLE_CLIENT_IDS` secret，然后重新运行一次部署
 4. 原生插件 `@capgo/capacitor-social-login`（8.7.x，对应 Capacitor 8）已经写在 `package.json` 里，打包时自动安装，不用手动操作。

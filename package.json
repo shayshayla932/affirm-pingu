@@ -1,7 +1,7 @@
 {
-  "name": "affirm-pingu",
-  "version": "1.3.5",
-  "description": "像素风肯定语计数器 · 本机应用",
+  "name": "puff",
+  "version": "2.0.0",
+  "description": "Puff · 每日显化陪伴",
   "main": "main.js",
   "author": "shaygu",
   "license": "MIT",
@@ -19,7 +19,7 @@
     "apk:hint": "echo 'Install Android Studio, then: npm run cap:open  → Build APK'"
   },
   "build": {
-    "appId": "com.shaygu.affirmpingu",
+    "appId": "com.shaygu.puff",
     "productName": "Puff",
     "files": [
       "main.js",

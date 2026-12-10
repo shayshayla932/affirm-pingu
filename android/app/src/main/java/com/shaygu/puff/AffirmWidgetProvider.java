@@ -1,4 +1,4 @@
-package com.shaygu.affirmpingu;
+package com.shaygu.puff;
 
 import android.app.PendingIntent;
 import android.appwidget.AppWidgetManager;
@@ -12,7 +12,7 @@ import java.util.Date;
 import java.util.Locale;
 
 public class AffirmWidgetProvider extends AppWidgetProvider {
-  public static final String ACTION_AFFIRM = "com.shaygu.affirmpingu.ACTION_WIDGET_AFFIRM";
+  public static final String ACTION_AFFIRM = "com.shaygu.puff.ACTION_WIDGET_AFFIRM";
 
   @Override
   public void onUpdate(Context context, AppWidgetManager appWidgetManager, int[] appWidgetIds) {
