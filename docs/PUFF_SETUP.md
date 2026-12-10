@@ -6,23 +6,30 @@
 
 ## 1. 部署后端（Cloudflare Worker）
 
+**推荐：用 GitHub Actions 一键部署**（不用在电脑上装任何东西）
+
+1. Cloudflare 后台 → 右上角头像 → My Profile → API Tokens → Create Token → 选模板「Edit Cloudflare Workers」，再在权限里加一行 **Account / D1 / Edit** → 创建，复制 Token
+2. Cloudflare 后台首页右侧（或 Workers & Pages 页面）复制 **Account ID**
+3. GitHub 仓库 → Settings → Secrets and variables → Actions → New repository secret，添加：
+   - `CLOUDFLARE_API_TOKEN`：第 1 步的 Token
+   - `CLOUDFLARE_ACCOUNT_ID`：第 2 步的 Account ID
+   - `GOOGLE_CLIENT_IDS`（可选，第 2 节拿到后再加）：Web 和 Android Client ID，逗号分隔
+   - `REVENUECAT_WEBHOOK_SECRET`（可选）：随便一串长随机字符，第 4 节要填同一个值
+4. Actions → 「Deploy backend (Cloudflare Worker)」→ Run workflow
+   它会自动：更新数据库（新增 Google 登录、云同步、每日额度、会员档位）→ 部署后端 → 检查服务是否正常
+
+以后改了 `GOOGLE_CLIENT_IDS` 等配置，重新运行一次即可。
+
+**备选：在自己电脑上部署**
+
 ```bash
 cd cloudflare-worker
 npm install
-npx wrangler d1 migrations apply dreamey-db --remote   # 新增 0002：Google 登录、云同步、每日额度、会员档位
+npx wrangler d1 migrations apply dreamey-db --remote
 npx wrangler deploy
 ```
 
-需要的密钥 / 变量：
-
-| 名称 | 在哪里设 | 说明 |
-|---|---|---|
-| `JWT_SECRET` | 已有 | 不用动 |
-| `OPENAI_API_KEY` | 已有 | 不用动 |
-| `GOOGLE_CLIENT_IDS` | `wrangler.jsonc` → vars | 第 2 步拿到的 Web 和 Android Client ID，逗号分隔 |
-| `FREE_DAILY_CHATS` | `wrangler.jsonc` → vars | 免费用户每天对话轮数，默认 20 |
-| `PAID_DAILY_CAP` | `wrangler.jsonc` → vars | 付费用户防滥用上限，默认 300（不展示给用户） |
-| `REVENUECAT_WEBHOOK_SECRET` | `npx wrangler secret put REVENUECAT_WEBHOOK_SECRET` | 随便生成一串长随机字符，第 4 步要填同一个值 |
+后端变量（在 `wrangler.jsonc` 的 vars 里，一般不用改）：`FREE_DAILY_CHATS`（免费每天对话轮数，默认 20）、`PAID_DAILY_CAP`（付费防滥用上限，默认 300）。`JWT_SECRET`、`OPENAI_API_KEY` 沿用你原来设置的，不用动。
 
 ## 2. Google 登录
 
@@ -30,7 +37,7 @@ npx wrangler deploy
    - 类型 **Web application** → 得到 Web Client ID
    - 类型 **Android** → 包名 `com.shaygu.affirmpingu`，SHA-1 填你**发布签名**的指纹（Play Console → 应用完整性 → 应用签名密钥证书；本地调试包再加一个 debug 指纹）
 2. 把 Web Client ID 填到 `puff-cloud.js` 顶部 `CLOUD_CONFIG.googleWebClientId`
-3. 两个 Client ID 都填到 `wrangler.jsonc` 的 `GOOGLE_CLIENT_IDS`
+3. 两个 Client ID 用逗号连起来，填到 GitHub 的 `GOOGLE_CLIENT_IDS` secret，然后重新运行一次部署
 4. 原生插件 `@capgo/capacitor-social-login`（8.7.x，对应 Capacitor 8）已经写在 `package.json` 里，打包时自动安装，不用手动操作。
 
 ## 3. Google Play 订阅商品
@@ -53,7 +60,7 @@ Play Console → 获利 → 订阅，创建 6 个商品（ID 必须和 `puff-red
 1. 新建项目，连接 Google Play，导入上面 6 个商品
 2. 建两个 Entitlement：`plus`（挂全部 6 个商品）、`pro`（只挂 Pro 的 3 个商品）
 3. 建一个 Offering（current），把 6 个商品放进去
-4. Integrations → Webhooks：URL 填 `https://<你的 worker 域名>/v1/webhooks/revenuecat`，Authorization 填第 1 步的 `REVENUECAT_WEBHOOK_SECRET`
+4. Integrations → Webhooks：URL 填 `https://<你的 worker 域名>/v1/webhooks/revenuecat`，Authorization 填你设的 `REVENUECAT_WEBHOOK_SECRET`
 5. 复制 **Google Play 公共 SDK Key** 填到 `puff-cloud.js` 的 `CLOUD_CONFIG.revenueCatAndroidKey`
 6. 插件 `@revenuecat/purchases-capacitor`（15.x）已经写在 `package.json` 里，打包时自动安装。
 
