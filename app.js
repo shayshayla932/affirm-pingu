@@ -2323,6 +2323,13 @@
           typeof data.cloudPhoneMasked === "string" ? data.cloudPhoneMasked : "",
         cloudHasEmail: Boolean(data.cloudHasEmail),
         cloudHasPhone: Boolean(data.cloudHasPhone),
+        // membership + daily quota survive app restarts (refreshed from /v1/me on launch)
+        cloudUserId: data.cloudUserId ?? null,
+        cloudTier: ["plus", "pro"].includes(data.cloudTier) ? data.cloudTier : "free",
+        cloudTierExpiresAt: typeof data.cloudTierExpiresAt === "string" ? data.cloudTierExpiresAt : "",
+        cloudDailyLimit: data.cloudDailyLimit == null ? null : Number(data.cloudDailyLimit),
+        cloudRemainingToday: data.cloudRemainingToday == null ? null : Number(data.cloudRemainingToday),
+        cloudHasGoogle: Boolean(data.cloudHasGoogle),
       };
     } catch {
       return {
