@@ -10,6 +10,16 @@ name: Deploy backend (Cloudflare Worker)
 
 on:
   workflow_dispatch:
+    inputs:
+      paywall_mode:
+        description: "付费模式：freemium = 免费额度制，hard = 强制收费"
+        type: choice
+        options: [freemium, hard]
+        default: freemium
+      free_daily_chats:
+        description: "免费额度制下，免费用户每天可以对话几轮"
+        type: string
+        default: "20"
 
 env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
@@ -48,13 +58,20 @@ jobs:
         run: npx wrangler d1 migrations apply dreamey-db --remote
 
       - name: Deploy worker
+        env:
+          IN_MODE: ${{ inputs.paywall_mode }}
+          IN_FREE: ${{ inputs.free_daily_chats }}
         run: |
+          case "$IN_MODE" in freemium|hard) ;; *) echo "::error::paywall_mode must be freemium or hard"; exit 1;; esac
+          if ! [[ "$IN_FREE" =~ ^[0-9]{1,3}$ ]]; then echo "::error::free_daily_chats must be a number"; exit 1; fi
+          ARGS=(--var "PAYWALL_MODE:$IN_MODE" --var "FREE_DAILY_CHATS:$IN_FREE")
           if [ -n "$GOOGLE_CLIENT_IDS" ]; then
-            npx wrangler deploy --var "GOOGLE_CLIENT_IDS:$GOOGLE_CLIENT_IDS"
+            ARGS+=(--var "GOOGLE_CLIENT_IDS:$GOOGLE_CLIENT_IDS")
           else
             echo "::warning::GOOGLE_CLIENT_IDS secret not set — Google sign-in stays disabled until you add it and redeploy"
-            npx wrangler deploy
           fi
+          echo "Paywall mode: $IN_MODE, free daily chats: $IN_FREE"
+          npx wrangler deploy "${ARGS[@]}"
 
       - name: Set RevenueCat webhook secret
         if: env.REVENUECAT_WEBHOOK_SECRET != ''
@@ -64,3 +81,4 @@ jobs:
         run: |
           sleep 5
           curl -fsS https://dreamey-api.dreamey-shay.workers.dev/health && echo
+          curl -fsS https://dreamey-api.dreamey-shay.workers.dev/v1/config && echo

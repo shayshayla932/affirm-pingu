@@ -146,7 +146,9 @@ function effectiveTier(user) {
 }
 
 function freeDailyLimit(env) {
-  return Math.max(1, Number(env.FREE_DAILY_CHATS) || 20);
+  if (String(env.PAYWALL_MODE || "").toLowerCase() === "hard") return 0;
+  const n = Number(env.FREE_DAILY_CHATS);
+  return Number.isFinite(n) && n >= 0 ? Math.floor(n) : 20;
 }
 
 function paidDailyCap(env) {
@@ -230,6 +232,12 @@ async function handle(request, env) {
   const origin = allowedOrigin(request, env);
   if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: { "access-control-allow-origin": origin, "access-control-allow-headers": "authorization, content-type, x-admin-secret, x-tz-offset", "access-control-allow-methods": "GET, POST, PUT, DELETE, OPTIONS" } });
   if (request.method === "GET" && url.pathname === "/health") return json({ ok: true, service: "puff-api" }, 200, origin);
+
+  // Remote app config: switch between freemium (free daily chats) and hard paywall without an app update.
+  if (request.method === "GET" && url.pathname === "/v1/config") {
+    const mode = String(env.PAYWALL_MODE || "freemium").toLowerCase() === "hard" ? "hard" : "freemium";
+    return json({ paywallMode: mode, freeDailyChats: mode === "hard" ? 0 : freeDailyLimit(env) }, 200, origin);
+  }
 
   if (request.method === "POST" && url.pathname === "/v1/link-preview") {
     const target = safePreviewUrl((await bodyOf(request)).url);
@@ -422,7 +430,7 @@ async function handle(request, env) {
     const body = await bodyOf(request);
     // the first automatic daily review each day is free and doesn't count towards the limit
     const autoKey = `${day}:auto`;
-    const freeAuto = body.kind === "auto_review" && (await usedToday(env, user.id, autoKey)) < 1;
+    const freeAuto = body.kind === "auto_review" && cap > 0 && (await usedToday(env, user.id, autoKey)) < 1;
     if (!freeAuto && used >= cap) {
       return json({ error: tier === "free" ? "daily_limit" : "fair_use", user: userPayload(user, env, used) }, 402, origin);
     }

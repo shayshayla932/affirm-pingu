@@ -334,6 +334,8 @@
     perYear: "/ 年",
     perQuarter: "/ 季",
     paySignInFirst: "先登录一下，订阅才能绑定到你的账号～",
+    payHaveAccount: "已经订阅过？登录账号",
+    paySwitchAccount: "换个账号登录",
     // quota
     quotaLeft: "今日还剩 {n} 轮",
     quotaNone: "今日免费次数已用完",
@@ -439,6 +441,8 @@
     perYear: "/ year",
     perQuarter: "/ quarter",
     paySignInFirst: "Please sign in first so your subscription is linked to your account.",
+    payHaveAccount: "Already subscribed? Sign in",
+    paySwitchAccount: "Sign in with another account",
     quotaLeft: "{n} chats left today",
     quotaNone: "No free chats left today",
     quotaPaid: "{tier} · unlimited",
@@ -931,9 +935,46 @@
     return t === "pro" ? c("tierPro") : c("tierPlus");
   }
 
+  /* ---------------- remote paywall mode (freemium | hard) ---------------- */
+  const REMOTE_CFG_KEY = "puff-remote-config-v1";
+  function remoteConfig() {
+    return readJSON(REMOTE_CFG_KEY, null) || { paywallMode: "freemium", freeDailyChats: PUFF_CONFIG.freeDailyChats };
+  }
+  function isHard() {
+    return remoteConfig().paywallMode === "hard";
+  }
+  function applyRemoteConfig(cfg) {
+    if (!cfg) return;
+    PUFF_CONFIG.freeDailyChats = Number(cfg.freeDailyChats) || 0;
+    document.body.classList.toggle("puff-hard-paywall", cfg.paywallMode === "hard");
+  }
+  async function refreshRemoteConfig() {
+    try {
+      const a = app();
+      if (!a?.cloudFetch) return;
+      const { res, data } = await a.cloudFetch("/v1/config", { method: "GET", timeoutMs: 8000 });
+      if (!res.ok || !data) return;
+      writeJSON(REMOTE_CFG_KEY, { paywallMode: data.paywallMode === "hard" ? "hard" : "freemium", freeDailyChats: Number(data.freeDailyChats) || 0 });
+      applyRemoteConfig(remoteConfig());
+      enforceGate();
+    } catch {}
+  }
+  // hard mode: anyone without Plus/Pro sees a paywall they can't dismiss (sign-in and restore stay available)
+  function enforceGate() {
+    if (!isHard()) return;
+    const gate = document.querySelector('.pz-paywall[data-source="gate"]');
+    if (plusActive()) { gate?.remove(); return; }
+    if (gate || $(".pz-flow") || $(".pz-paywall")) return;
+    if (app()?.shouldOnboard?.()) return;
+    const auth = document.getElementById("page-auth");
+    if (auth && !auth.hidden) return;
+    openPaywall("gate", null, { hard: true });
+  }
+
   /* ---------------- paywall: Free / Plus / Pro, monthly / yearly ---------------- */
-  function openPaywall(source, onClose) {
+  function openPaywall(source, onClose, opts = {}) {
     if ($(".pz-paywall")) return;
+    const hard = opts.hard ?? (isHard() && !plusActive());
     const L = lang();
     const P = PUFF_CONFIG.prices[L];
     let tier = currentTier() === "plus" ? "pro" : "plus";
@@ -942,6 +983,8 @@
     const el = document.createElement("div");
     el.className = "pz-paywall";
     el.setAttribute("role", "dialog");
+    el.dataset.source = source || "";
+    if (hard) el.classList.add("is-hard");
     const n = PUFF_CONFIG.freeDailyChats;
     const tierCard = (t) => `
       <button type="button" class="pz-tier" data-tier="${t}">
@@ -955,7 +998,7 @@
       </button>`;
     el.innerHTML = `${skyMarkup()}
       <div class="pz-pay-inner">
-        <button type="button" class="pz-pay-close" aria-label="close">✕</button>
+        ${hard ? "" : `<button type="button" class="pz-pay-close" aria-label="close">✕</button>`}
         <div class="pz-pay-scroll">
           ${source === "limit" ? `<div class="pz-limit-banner">${esc(c("payLimitBanner", { n }))}</div>` : ""}
           <div class="pz-pay-hero">
@@ -969,12 +1012,13 @@
             <button type="button" data-period="yearly">${esc(c("payYearly"))} <span class="pz-save" data-save></span></button>
           </div>
           <div class="pz-tiers">${tierCard("plus")}${tierCard("pro")}</div>
-          <p class="pz-free-note">${esc(c("payFreeNote", { n }))}</p>
+          ${hard || !n ? "" : `<p class="pz-free-note">${esc(c("payFreeNote", { n }))}</p>`}
           <div class="pz-trial-row"><span>${esc(c("trialToggle", { n: PUFF_CONFIG.trialDays }))}</span><button type="button" class="pz-switch is-on" aria-pressed="true"></button></div>
         </div>
         <div class="pz-pay-foot">
           <button type="button" class="pz-btn pz-pay-cta"></button>
           <p class="pz-fine pz-pay-note"></p>
+          ${hard ? `<button type="button" class="pz-link pz-hard-login" data-act="login">${esc(app()?.hasSession?.() ? c("paySwitchAccount") : c("payHaveAccount"))}</button>` : ""}
           <div class="pz-pay-links"><button type="button" data-act="restore">${esc(c("restore"))}</button><button type="button" data-act="terms">${esc(c("terms"))}</button><button type="button" data-act="privacy">${esc(c("privacy"))}</button></div>
         </div>
       </div>`;
@@ -1006,7 +1050,7 @@
       setTimeout(() => el.remove(), 220);
       if (typeof onClose === "function") onClose();
     }
-    el.querySelector(".pz-pay-close").addEventListener("click", close);
+    el.querySelector(".pz-pay-close")?.addEventListener("click", close);
     el.querySelectorAll(".pz-tier").forEach((b) => b.addEventListener("click", () => { tier = b.dataset.tier; sync(); }));
     el.querySelectorAll("[data-period]").forEach((b) => b.addEventListener("click", () => {
       period = b.dataset.period;
@@ -1028,6 +1072,10 @@
       } else if (res.reason === "unavailable") {
         toast(c("payNotReady"));
       }
+    });
+    el.querySelector(".pz-hard-login")?.addEventListener("click", () => {
+      close();
+      if (source !== "onboarding") promptSignIn();
     });
     el.querySelector(".pz-pay-links").addEventListener("click", async (e) => {
       const act = e.target?.dataset?.act;
@@ -1245,7 +1293,7 @@
       if (hero) { try { hero.destroy(); } catch {} }
       syncWidget();
       flow.classList.add("is-leaving");
-      setTimeout(() => flow.remove(), 380);
+      setTimeout(() => { flow.remove(); setTimeout(enforceGate, 400); }, 380);
       if (auth === "google") googleSignIn();
       else if (auth && a) a.openAuth(auth);
       else if (a) a.goHome();
@@ -1327,7 +1375,7 @@
       const acc = await askButtons([
         { id: "google", html: `${GOOGLE_G}<span>${esc(c("obGoogle"))}</span>`, primary: true },
         { id: "register", label: c("obEmail") },
-        { id: "later", label: c("obLater"), link: true },
+        ...(isHard() ? [{ id: "login", label: c("obHave"), link: true }] : [{ id: "later", label: c("obLater"), link: true }]),
       ]);
       finish({ auth: acc.id === "later" ? null : acc.id });
     }
@@ -1550,6 +1598,12 @@
       if (t) t.textContent = syncStatusText();
     });
     if (app()?.hasSession?.()) window.PuffCloud?.startAutoSync?.();
+    applyRemoteConfig(remoteConfig());
+    refreshRemoteConfig();
+    setTimeout(enforceGate, 600);
+    const authPage = document.getElementById("page-auth");
+    if (authPage) new MutationObserver(() => { if (authPage.hidden) setTimeout(enforceGate, 300); }).observe(authPage, { attributes: true, attributeFilter: ["hidden"] });
+    document.addEventListener("visibilitychange", () => { if (!document.hidden) { refreshRemoteConfig(); enforceGate(); } });
     paintQuota();
     const screen = document.getElementById("screen");
     if (screen) new MutationObserver(() => { if (screen.classList.contains("is-home")) renderHomeHead(); }).observe(screen, { attributes: true, attributeFilter: ["class"] });
@@ -1566,7 +1620,9 @@
     promptSignIn,
     googleSignIn,
     attachSuggest,
-    onCloudUser: () => { paintQuota(); if (!document.getElementById("page-user-center")?.hidden) enhanceUserCenter(); window.PuffCloud?.billingLogin?.(); },
+    enforceGate,
+    isHardPaywall: isHard,
+    onCloudUser: () => { setTimeout(enforceGate, 50); paintQuota(); if (!document.getElementById("page-user-center")?.hidden) enhanceUserCenter(); window.PuffCloud?.billingLogin?.(); },
     onSignedIn: () => { window.PuffCloud?.afterSignIn?.(); window.PuffCloud?.startAutoSync?.(); paintQuota(); },
     onLogout: () => { paintQuota(); },
     decorateEmpty,

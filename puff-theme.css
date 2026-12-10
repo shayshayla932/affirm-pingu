@@ -1437,3 +1437,6 @@ body.theme-v2 .chat-composer { display: flex; flex-direction: column; gap: 8px; 
 }
 @keyframes pz-pulse { from { opacity: 0.9; transform: scale(1); } to { opacity: 0; transform: scale(1.25); } }
 body.theme-v2 .chat-input-shell { align-items: flex-end; }
+/* hard paywall */
+.pz-paywall.is-hard .pz-pay-inner { padding-top: calc(28px + env(safe-area-inset-top, 0px)); }
+.pz-hard-login { display: block; margin: 0 auto; }
